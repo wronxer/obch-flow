@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Validace checklistů — Obchodní nástěnka BeTy 2</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f4f3ef; --surface: #ffffff; --surface2: #f9f8f5; --border: #e4e2db;
+    --text: #1a1916; --muted: #6b6960; --accent: #2563eb; --accent-light: #eff4ff;
+    --green: #16a34a; --green-light: #f0fdf4; --red: #dc2626; --red-light: #fef2f2;
+    --amber: #d97706; --amber-light: #fffbeb; --radius: 10px; --radius-sm: 6px;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 15px; line-height: 1.6; }
+
+  /* HEADER */
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 2rem; position: sticky; top: 0; z-index: 100; }
+  .header-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .logo { font-weight: 500; font-size: 15px; color: var(--text); }
+  .logo span { color: var(--accent); }
+  .progress-mini { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .progress-track { width: 120px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s; }
+
+  /* MAIN */
+  .main { max-width: 900px; margin: 0 auto; padding: 2.5rem 2rem 4rem; }
+
+  /* INTRO */
+  .intro { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 2rem 2.5rem; margin-bottom: 2rem; }
+  .intro h1 { font-size: 22px; font-weight: 500; margin-bottom: 0.5rem; }
+  .intro p { color: var(--muted); font-size: 14px; max-width: 620px; }
+  .intro-meta { display: flex; gap: 1.5rem; margin-top: 1.25rem; flex-wrap: wrap; }
+  .meta-chip { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; }
+  .name-row { display: flex; align-items: center; gap: 12px; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .name-row label { font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .name-input { font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 7px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface2); color: var(--text); width: 240px; outline: none; transition: border-color 0.15s; }
+  .name-input:focus { border-color: var(--accent); }
+
+  /* WIZARD STEPPER */
+  .stepper-wrap { margin-bottom: 1.5rem; overflow-x: auto; padding-bottom: 4px; }
+  .stepper { display: flex; align-items: center; gap: 0; white-space: nowrap; }
+  .step { display: flex; align-items: center; flex-shrink: 0; }
+  .step-btn { font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 5px; }
+  .step-btn:hover:not(.active) { background: var(--surface2); color: var(--text); }
+  .step-btn.active { background: var(--text); color: #fff; border-color: var(--text); }
+  .step-btn.done { background: var(--green-light); color: var(--green); border-color: var(--green); }
+  .step-arrow { color: var(--border); font-size: 16px; padding: 0 4px; user-select: none; }
+
+  /* PANEL */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* PHASE */
+  .phase { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 1rem; overflow: hidden; }
+  .phase-header { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: var(--surface2); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .phase-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .phase-title { font-size: 14px; font-weight: 500; }
+  .phase-counter { margin-left: auto; font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .approve-all-btn { font-family: 'DM Sans', sans-serif; font-size: 12px; padding: 4px 10px; border-radius: 12px; border: 1px solid var(--green); background: var(--green-light); color: var(--green); cursor: pointer; transition: all 0.12s; white-space: nowrap; }
+  .approve-all-btn:hover { background: var(--green); color: #fff; }
+  .approve-all-btn.all-approved { background: var(--green); color: #fff; }
+  .phase-prog { height: 2px; background: var(--border); }
+  .phase-prog-fill { height: 100%; background: var(--green); transition: width 0.3s; }
+
+  /* ITEMS */
+  .items { padding: 4px 0; }
+  .item { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 12px; padding: 11px 18px; border-bottom: 1px solid var(--border); transition: background 0.1s; }
+  .item:last-child { border-bottom: none; }
+  .item:hover { background: var(--surface2); }
+  .item-left { display: flex; align-items: flex-start; gap: 10px; }
+  .item-num { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--muted); margin-top: 2px; min-width: 20px; }
+  .item-text { font-size: 14px; line-height: 1.45; }
+  .sys-tag { display: inline-block; font-size: 10px; font-family: 'DM Mono', monospace; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); border-radius: 4px; padding: 1px 5px; margin-left: 6px; vertical-align: middle; }
+  .vote-btns { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+  .vbtn { width: 30px; height: 30px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: all 0.12s; color: var(--muted); }
+  .vbtn:hover { background: var(--surface2); }
+  .vbtn.up.active { background: var(--green-light); border-color: var(--green); }
+  .vbtn.down.active { background: var(--red-light); border-color: var(--red); }
+  .vcount { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--muted); min-width: 14px; text-align: center; }
+
+  /* ADD ROW */
+  .add-row { display: flex; gap: 8px; padding: 10px 18px 12px; border-top: 1px solid var(--border); background: var(--surface2); }
+  .add-input { font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 7px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); flex: 1; outline: none; transition: border-color 0.15s; }
+  .add-input:focus { border-color: var(--accent); }
+  .add-input::placeholder { color: var(--muted); opacity: 0.7; }
+  .add-btn { font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 7px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; transition: all 0.12s; white-space: nowrap; }
+  .add-btn:hover { background: var(--text); color: #fff; border-color: var(--text); }
+
+  /* COMMENT */
+  .comment-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem 2rem; margin-top: 1rem; }
+  .comment-section h3 { font-size: 15px; font-weight: 500; margin-bottom: 0.5rem; }
+  .comment-section p { font-size: 13px; color: var(--muted); margin-bottom: 1rem; }
+  .comment-textarea { font-family: 'DM Sans', sans-serif; font-size: 14px; width: 100%; min-height: 90px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface2); color: var(--text); resize: vertical; outline: none; transition: border-color 0.15s; line-height: 1.6; }
+  .comment-textarea:focus { border-color: var(--accent); }
+
+  /* NAV FOOTER */
+  .nav-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 2rem; flex-wrap: wrap; gap: 1rem; }
+  .nav-left { font-size: 13px; color: var(--muted); }
+  .nav-right { display: flex; gap: 10px; align-items: center; }
+  .btn-next { font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500; padding: 12px 28px; border-radius: var(--radius); border: none; background: var(--accent); color: #fff; cursor: pointer; transition: all 0.15s; }
+  .btn-next:hover { background: #1d4ed8; }
+  .btn-submit { font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500; padding: 12px 28px; border-radius: var(--radius); border: none; background: var(--green); color: #fff; cursor: pointer; transition: all 0.15s; }
+  .btn-submit:hover { background: #15803d; }
+  .btn-submit:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-secondary { font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 10px 20px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; transition: all 0.15s; }
+  .btn-secondary:hover { background: var(--surface2); color: var(--text); }
+
+  /* SUCCESS */
+  .success { display: none; text-align: center; padding: 4rem 2rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .success.show { display: block; }
+  .success-icon { width: 56px; height: 56px; background: var(--green-light); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; font-size: 24px; }
+  .success h2 { font-size: 20px; font-weight: 500; margin-bottom: 0.5rem; }
+  .success p { color: var(--muted); font-size: 14px; margin-bottom: 1.5rem; }
+  .btn-restart { font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 10px 24px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; transition: all 0.15s; }
+  .btn-restart:hover { background: var(--surface2); }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    .main { padding: 1.5rem 1rem 3rem; }
+    .intro { padding: 1.25rem; }
+    .intro h1 { font-size: 18px; }
+    .item { grid-template-columns: 1fr; }
+    .vote-btns { margin-top: 4px; }
+    .phase-header { gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">BeTy <span>2</span> — Validace checklistů</div>
+    <div class="progress-mini">
+      <span id="prog-label">1 / 5 produktů</span>
+      <div class="progress-track"><div class="progress-fill" id="header-prog" style="width:20%"></div></div>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  <div class="intro">
+    <h1>Zkontrolujte checklisty obchodního flow</h1>
+    <p>Připravujeme novou Obchodní nástěnku v BeTy 2, která nahradí Raynet. Každá aktivita bude mít checklist kroků — ověřte prosím, že obsahuje vše potřebné z pohledu praxe.</p>
+    <p style="margin-top:0.5rem;">Pro každý produkt hlasujte u položek 👍 / 👎 a navrhněte co chybí. Zabere to asi 5–10 minut.</p>
+    <div class="intro-meta">
+      <div class="meta-chip">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="#6b6960" stroke-width="1.3"/><path d="M8 4.5v4l2.5 2.5" stroke="#6b6960" stroke-width="1.3" stroke-linecap="round"/></svg>
+        5–10 minut
+      </div>
+      <div class="meta-chip">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="10" rx="1.5" stroke="#6b6960" stroke-width="1.3"/><path d="M5 7h6M5 10h4" stroke="#6b6960" stroke-width="1.3" stroke-linecap="round"/></svg>
+        5 produktů, 5 fází každý
+      </div>
+    </div>
+    <div class="name-row">
+      <label for="respondent-name">Vaše jméno:</label>
+      <input type="text" id="respondent-name" class="name-input" placeholder="např. Jana Horáková" />
+    </div>
+  </div>
+
+  <div id="form-section">
+    <div class="stepper-wrap">
+      <div class="stepper" id="stepper"></div>
+    </div>
+    <div id="panels"></div>
+
+    <div class="nav-footer">
+      <span class="nav-left" id="nav-note">Nemusíte vyplnit vše — i částečná zpětná vazba je cenná.</span>
+      <div class="nav-right">
+        <button class="btn-secondary" id="btn-prev" onclick="goStep(-1)" style="display:none">← Zpět</button>
+        <button class="btn-next" id="btn-next" onclick="goStep(1)">Další produkt →</button>
+        <button class="btn-submit" id="btn-submit" onclick="submitFeedback()" style="display:none">Odeslat zpětnou vazbu ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="success" id="success-screen">
+    <div class="success-icon">✓</div>
+    <h2>Díky za zpětnou vazbu!</h2>
+    <p>Vaše odpovědi byly uloženy a budou zapracovány do finálního návrhu checklistů.</p>
+    <button class="btn-restart" onclick="restartForm()">Vyplnit znovu (jiný respondent)</button>
+  </div>
+</main>
+
+<script>
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwfJCzrek98sCysN0eqrtK9e81cuV9VcytGl8crVjSLFGvk6_G4I-ZCmBjFqdLp8Dar/exec';
+
+const PHASE_COLORS = {
+  KE_ZPRACOVANI: '#64748b', K_PREZENTACI: '#3b82f6',
+  PREDSTAVENO: '#8b5cf6', K_PODPISU: '#f59e0b', V_REALIZACI: '#16a34a',
+};
+
+const PRODUCTS = [
+  { code: 'HYPOTEKA', label: 'Hypotéka', phases: [
+    { state: 'KE_ZPRACOVANI', label: 'Ke zpracování', items: [
+      { text: 'Zjistit výši požadovaného úvěru a účel', sys: null },
+      { text: 'Ověřit bonitu klienta (příjmy, závazky)', sys: null },
+      { text: 'Zkontrolovat typ a stav nemovitosti', sys: null },
+      { text: 'Doplnit kontaktní údaje nebo propojit klientskou kartu', sys: 'CLIENT_CARD_EXISTS' },
+      { text: 'Vyplnit zdroj leadu', sys: 'SOURCE_FILLED' },
+    ]},
+    { state: 'K_PREZENTACI', label: 'K prezentaci', items: [
+      { text: 'Připravit kalkulaci — min. 2 varianty fixace', sys: null },
+      { text: 'Porovnat nabídky min. 3 bank', sys: null },
+      { text: 'Uskutečnit alespoň 1 telefonát s klientem', sys: 'TIMELINE_HAS_CALL' },
+      { text: 'Naplánovat schůzku pro prezentaci', sys: null },
+    ]},
+    { state: 'PREDSTAVENO', label: 'Představeno', items: [
+      { text: 'Prezentovat nabídku klientovi osobně nebo online', sys: 'TIMELINE_HAS_MEETING' },
+      { text: 'Zaznamenat zpětnou vazbu a námitky', sys: null },
+      { text: 'Domluvit další postup / termín rozhodnutí', sys: null },
+      { text: 'Vyplnit produktové atributy (výše, fixace, typ nemovitosti)', sys: 'PRODUCT_ATTRIBUTES_MIN' },
+    ]},
+    { state: 'K_PODPISU', label: 'K podpisu', items: [
+      { text: 'Shromáždit doklady: příjmy, výpis z katastru', sys: null },
+      { text: 'Připravit odhad nemovitosti (doporučit odhadce)', sys: null },
+      { text: 'Vyplnit žádost o hypotéku', sys: null },
+      { text: 'Zkontrolovat pojistnou smlouvu k nemovitosti', sys: null },
+      { text: 'Potvrdit termín podpisu s bankou', sys: null },
+    ]},
+    { state: 'V_REALIZACI', label: 'V realizaci', items: [
+      { text: 'Předat kompletní dokumentaci bance', sys: null },
+      { text: 'Hlídat termín čerpání úvěru', sys: null },
+      { text: 'Informovat klienta o stavu schválení', sys: null },
+    ]},
+  ]},
+  { code: 'ZIVOTNI_POJ', label: 'Životní pojištění', phases: [
+    { state: 'KE_ZPRACOVANI', label: 'Ke zpracování', items: [
+      { text: 'Zjistit životní situaci a cíle pojištění', sys: null },
+      { text: 'Identifikovat klíčová rizika (pracovní neschopnost, invalidita, smrt)', sys: null },
+      { text: 'Doplnit kontaktní údaje nebo propojit klientskou kartu', sys: 'CLIENT_CARD_EXISTS' },
+      { text: 'Vyplnit zdroj leadu', sys: 'SOURCE_FILLED' },
+    ]},
+    { state: 'K_PREZENTACI', label: 'K prezentaci', items: [
+      { text: 'Připravit analýzu potřeb (finanční plán)', sys: null },
+      { text: 'Porovnat nabídky min. 2 pojišťoven', sys: null },
+      { text: 'Uskutečnit alespoň 1 telefonát s klientem', sys: 'TIMELINE_HAS_CALL' },
+      { text: 'Připravit modelaci pojistného krytí', sys: null },
+    ]},
+    { state: 'PREDSTAVENO', label: 'Představeno', items: [
+      { text: 'Prezentovat nabídku a vysvětlit krytí', sys: 'TIMELINE_HAS_MEETING' },
+      { text: 'Domluvit vyplnění zdravotního dotazníku', sys: null },
+      { text: 'Zaznamenat rozhodnutí nebo námitky', sys: null },
+      { text: 'Vyplnit produktové atributy (pojistná částka, rizika)', sys: 'PRODUCT_ATTRIBUTES_MIN' },
+    ]},
+    { state: 'K_PODPISU', label: 'K podpisu', items: [
+      { text: 'Zajistit vyplněný zdravotní dotazník od klienta', sys: null },
+      { text: 'Zkontrolovat správnost osobních údajů v návrhu smlouvy', sys: null },
+      { text: 'Vysvětlit výluky a čekací doby', sys: null },
+      { text: 'Potvrdit způsob a výši platby pojistného', sys: null },
+      { text: 'Domluvit datum podpisu pojistné smlouvy', sys: null },
+    ]},
+    { state: 'V_REALIZACI', label: 'V realizaci', items: [
+      { text: 'Předat smlouvu ke zpracování pojišťovně', sys: null },
+      { text: 'Zkontrolovat pojistku po vystavení', sys: null },
+      { text: 'Informovat klienta o aktivaci pojištění', sys: null },
+    ]},
+  ]},
+  { code: 'POJ_NEMOVITOSTI', label: 'Poj. nemovitosti', phases: [
+    { state: 'KE_ZPRACOVANI', label: 'Ke zpracování', items: [
+      { text: 'Zjistit typ a stav nemovitosti (byt, dům, chata)', sys: null },
+      { text: 'Ověřit zájem o pojištění domácnosti a odpovědnosti', sys: null },
+      { text: 'Doplnit kontaktní údaje nebo propojit klientskou kartu', sys: 'CLIENT_CARD_EXISTS' },
+      { text: 'Vyplnit zdroj leadu', sys: 'SOURCE_FILLED' },
+    ]},
+    { state: 'K_PREZENTACI', label: 'K prezentaci', items: [
+      { text: 'Zjistit pojistnou hodnotu nemovitosti', sys: null },
+      { text: 'Připravit nabídku: stavba, domácnost, odpovědnost', sys: null },
+      { text: 'Uskutečnit alespoň 1 telefonát s klientem', sys: 'TIMELINE_HAS_CALL' },
+    ]},
+    { state: 'PREDSTAVENO', label: 'Představeno', items: [
+      { text: 'Prezentovat a porovnat nabídky pojišťoven', sys: 'TIMELINE_HAS_MEETING' },
+      { text: 'Vysvětlit rozdíl nová vs. časová cena', sys: null },
+      { text: 'Vyplnit produktové atributy (adresa, hodnota nemovitosti)', sys: 'PRODUCT_ATTRIBUTES_MIN' },
+    ]},
+    { state: 'K_PODPISU', label: 'K podpisu', items: [
+      { text: 'Zkontrolovat adresu a popis nemovitosti v návrhu', sys: null },
+      { text: 'Ověřit seznam pojištěných věcí (domácnost)', sys: null },
+      { text: 'Potvrdit datum počátku pojištění', sys: null },
+      { text: 'Domluvit způsob podpisu (e-smlouva nebo papír)', sys: null },
+    ]},
+    { state: 'V_REALIZACI', label: 'V realizaci', items: [
+      { text: 'Předat smlouvu pojišťovně', sys: null },
+      { text: 'Zaslat klientovi potvrzení o pojištění', sys: null },
+    ]},
+  ]},
+  { code: 'POJ_VOZIDLA', label: 'Poj. vozidla', phases: [
+    { state: 'KE_ZPRACOVANI', label: 'Ke zpracování', items: [
+      { text: 'Zjistit SPZ, značku, model a rok výroby vozidla', sys: null },
+      { text: 'Ověřit zájem o POV a/nebo havarijní pojištění', sys: null },
+      { text: 'Doplnit kontaktní údaje nebo propojit klientskou kartu', sys: 'CLIENT_CARD_EXISTS' },
+      { text: 'Vyplnit zdroj leadu', sys: 'SOURCE_FILLED' },
+    ]},
+    { state: 'K_PREZENTACI', label: 'K prezentaci', items: [
+      { text: 'Připravit nabídku POV a havarijního pojištění', sys: null },
+      { text: 'Ověřit dosavadní historii škod (bonus/malus)', sys: null },
+      { text: 'Uskutečnit alespoň 1 telefonát s klientem', sys: 'TIMELINE_HAS_CALL' },
+    ]},
+    { state: 'PREDSTAVENO', label: 'Představeno', items: [
+      { text: 'Prezentovat varianty krytí a výši spoluúčasti', sys: 'TIMELINE_HAS_MEETING' },
+      { text: 'Vysvětlit asistenční služby a územní platnost', sys: null },
+      { text: 'Vyplnit produktové atributy (SPZ, typ pojištění)', sys: 'PRODUCT_ATTRIBUTES_MIN' },
+    ]},
+    { state: 'K_PODPISU', label: 'K podpisu', items: [
+      { text: 'Zkontrolovat údaje o vozidle v návrhu (VIN, SPZ)', sys: null },
+      { text: 'Ověřit platnost technické kontroly', sys: null },
+      { text: 'Potvrdit datum počátku pojištění a způsob platby', sys: null },
+      { text: 'Domluvit způsob podpisu', sys: null },
+    ]},
+    { state: 'V_REALIZACI', label: 'V realizaci', items: [
+      { text: 'Předat smlouvu pojišťovně', sys: null },
+      { text: 'Předat klientovi zelenou kartu', sys: null },
+    ]},
+  ]},
+  { code: 'INVESTICE', label: 'Investice', phases: [
+    { state: 'KE_ZPRACOVANI', label: 'Ke zpracování', items: [
+      { text: 'Zjistit investiční cíl a horizont (střed / dlouhý)', sys: null },
+      { text: 'Vyplnit investiční dotazník (MiFID)', sys: null },
+      { text: 'Zjistit zkušenosti klienta s investicemi', sys: null },
+      { text: 'Doplnit kontaktní údaje nebo propojit klientskou kartu', sys: 'CLIENT_CARD_EXISTS' },
+      { text: 'Vyplnit zdroj leadu', sys: 'SOURCE_FILLED' },
+    ]},
+    { state: 'K_PREZENTACI', label: 'K prezentaci', items: [
+      { text: 'Připravit modelaci portfolia dle rizikového profilu', sys: null },
+      { text: 'Porovnat min. 2 investiční produkty nebo platformy', sys: null },
+      { text: 'Uskutečnit alespoň 1 telefonát s klientem', sys: 'TIMELINE_HAS_CALL' },
+    ]},
+    { state: 'PREDSTAVENO', label: 'Představeno', items: [
+      { text: 'Prezentovat portfolio a vysvětlit rizika', sys: 'TIMELINE_HAS_MEETING' },
+      { text: 'Předat KIID / klíčové informace pro investory', sys: null },
+      { text: 'Zaznamenat rozhodnutí nebo dotazy klienta', sys: null },
+      { text: 'Vyplnit produktové atributy (částka, horizont, rizikový profil)', sys: 'PRODUCT_ATTRIBUTES_MIN' },
+    ]},
+    { state: 'K_PODPISU', label: 'K podpisu', items: [
+      { text: 'Zkontrolovat výsledek investičního dotazníku (MiFID)', sys: null },
+      { text: 'Vysvětlit poplatky a podmínky výstupu z investice', sys: null },
+      { text: 'Připravit smlouvu nebo investiční příkaz', sys: null },
+      { text: 'Potvrdit výši a způsob první investice', sys: null },
+    ]},
+    { state: 'V_REALIZACI', label: 'V realizaci', items: [
+      { text: 'Odeslat podepsanou smlouvu na platformu', sys: null },
+      { text: 'Ověřit přijetí první investice', sys: null },
+      { text: 'Domluvit termín první revize portfolia', sys: null },
+    ]},
+  ]},
+];
+
+let currentStep = 0;
+const votes = {};
+const suggestions = {};
+const completedSteps = new Set();
+
+PRODUCTS.forEach(p => {
+  votes[p.code] = {};
+  suggestions[p.code] = {};
+  p.phases.forEach(ph => {
+    votes[p.code][ph.state] = new Array(ph.items.length).fill(null);
+    suggestions[p.code][ph.state] = [];
+  });
+});
+
+function buildUI() {
+  const stepperEl = document.getElementById('stepper');
+  const panelsEl = document.getElementById('panels');
+
+  PRODUCTS.forEach((prod, pi) => {
+    // Stepper
+    if (pi > 0) {
+      const arrow = document.createElement('span');
+      arrow.className = 'step-arrow';
+      arrow.textContent = '›';
+      stepperEl.appendChild(arrow);
+    }
+    const stepWrap = document.createElement('div');
+    stepWrap.className = 'step';
+    const btn = document.createElement('button');
+    btn.className = 'step-btn' + (pi === 0 ? ' active' : '');
+    btn.id = 'step-btn-' + pi;
+    btn.innerHTML = `<span id="step-check-${pi}"></span>${prod.label}`;
+    btn.onclick = () => navigateTo(pi);
+    stepWrap.appendChild(btn);
+    stepperEl.appendChild(stepWrap);
+
+    // Panel
+    const panel = document.createElement('div');
+    panel.className = 'panel' + (pi === 0 ? ' active' : '');
+    panel.id = 'panel-' + pi;
+
+    prod.phases.forEach(phase => {
+      const phaseEl = document.createElement('div');
+      phaseEl.className = 'phase';
+      const total = phase.items.length;
+      const countId = `cnt-${prod.code}-${phase.state}`;
+      const progId = `prg-${prod.code}-${phase.state}`;
+      const approveId = `app-${prod.code}-${phase.state}`;
+
+      phaseEl.innerHTML = `
+        <div class="phase-header" style="background:linear-gradient(to right,${PHASE_COLORS[phase.state]}12,transparent)">
+          <div class="phase-dot" style="background:${PHASE_COLORS[phase.state]}"></div>
+          <span class="phase-title">${phase.label}</span>
+          <button class="approve-all-btn" id="${approveId}" onclick="approveAll('${prod.code}','${phase.state}')">👍 Schválit vše</button>
+          <span class="phase-counter" id="${countId}">0 / ${total} hlasů</span>
+        </div>
+        <div class="phase-prog"><div class="phase-prog-fill" id="${progId}" style="width:0%"></div></div>
+        <div class="items" id="items-${prod.code}-${phase.state}"></div>
+        <div class="add-row">
+          <input type="text" class="add-input" placeholder="Navrhnout chybějící krok…" id="inp-${prod.code}-${phase.state}" />
+          <button class="add-btn" onclick="addSuggestion('${prod.code}','${phase.state}')">Přidat návrh</button>
+        </div>
+      `;
+
+      const itemsEl = phaseEl.querySelector(`#items-${prod.code}-${phase.state}`);
+      phase.items.forEach((item, ii) => {
+        const row = document.createElement('div');
+        row.className = 'item';
+        row.id = `item-row-${prod.code}-${phase.state}-${ii}`;
+        row.innerHTML = `
+          <div class="item-left">
+            <span class="item-num">${String(ii+1).padStart(2,'0')}</span>
+            <span class="item-text">${item.text}${item.sys ? `<span class="sys-tag">${item.sys}</span>` : ''}</span>
+          </div>
+          <div class="vote-btns">
+            <button class="vbtn up" id="up-${prod.code}-${phase.state}-${ii}" onclick="vote('${prod.code}','${phase.state}',${ii},'up')" title="Relevantní, ponechat">👍</button>
+            <button class="vbtn down" id="dn-${prod.code}-${phase.state}-${ii}" onclick="vote('${prod.code}','${phase.state}',${ii},'down')" title="Zbytečné nebo chybné">👎</button>
+          </div>
+        `;
+        itemsEl.appendChild(row);
+      });
+
+      // Input enter key
+      const inp = phaseEl.querySelector(`#inp-${prod.code}-${phase.state}`);
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') addSuggestion(prod.code, phase.state); });
+
+      panel.appendChild(phaseEl);
+    });
+
+    // Comment only on last step
+    if (pi === PRODUCTS.length - 1) {
+      const comment = document.createElement('div');
+      comment.className = 'comment-section';
+      comment.innerHTML = `
+        <h3>Obecný komentář</h3>
+        <p>Máte poznámky k checklistům obecně? Co je zbytečné, co chybí jako celek?</p>
+        <textarea class="comment-textarea" id="general-comment" placeholder="Volné poznámky, připomínky, návrhy…"></textarea>
+      `;
+      panel.appendChild(comment);
+    }
+
+    panelsEl.appendChild(panel);
+  });
+}
+
+function navigateTo(idx) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + idx).classList.add('active');
+  currentStep = idx;
+  updateStepperUI();
+  updateNavButtons();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function goStep(dir) {
+  const next = currentStep + dir;
+  if (next < 0 || next >= PRODUCTS.length) return;
+  navigateTo(next);
+}
+
+function updateStepperUI() {
+  PRODUCTS.forEach((_, i) => {
+    const btn = document.getElementById('step-btn-' + i);
+    btn.classList.toggle('active', i === currentStep);
+    btn.classList.toggle('done', completedSteps.has(i) && i !== currentStep);
+    const check = document.getElementById('step-check-' + i);
+    check.textContent = completedSteps.has(i) && i !== currentStep ? '✓ ' : '';
+  });
+  const pct = Math.round((currentStep + 1) / PRODUCTS.length * 100);
+  document.getElementById('header-prog').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = (currentStep + 1) + ' / ' + PRODUCTS.length + ' produktů';
+}
+
+function updateNavButtons() {
+  const isLast = currentStep === PRODUCTS.length - 1;
+  const isFirst = currentStep === 0;
+  const nameOk = document.getElementById('respondent-name').value.trim().length > 0;
+
+  document.getElementById('btn-prev').style.display = isFirst ? 'none' : '';
+  document.getElementById('btn-next').style.display = isLast ? 'none' : '';
+  document.getElementById('btn-submit').style.display = isLast ? '' : 'none';
+  document.getElementById('btn-submit').disabled = !nameOk;
+
+  const note = document.getElementById('nav-note');
+  if (!nameOk && isLast) {
+    note.textContent = 'Vyplňte prosím své jméno před odesláním.';
+  } else if (isLast) {
+    note.textContent = 'Poslední produkt — poté odešlete zpětnou vazbu.';
+  } else {
+    note.textContent = 'Nemusíte vyplnit vše — i částečná zpětná vazba je cenná.';
+  }
+}
+
+function vote(prodCode, phaseState, idx, dir) {
+  const current = votes[prodCode][phaseState][idx];
+  const newVal = current === dir ? null : dir;
+  votes[prodCode][phaseState][idx] = newVal;
+
+  document.getElementById(`up-${prodCode}-${phaseState}-${idx}`).classList.toggle('active', newVal === 'up');
+  document.getElementById(`dn-${prodCode}-${phaseState}-${idx}`).classList.toggle('active', newVal === 'down');
+
+  updatePhaseCounter(prodCode, phaseState);
+  checkStepComplete(PRODUCTS.findIndex(p => p.code === prodCode));
+  updateNavButtons();
+}
+
+function approveAll(prodCode, phaseState) {
+  const phase = PRODUCTS.find(p => p.code === prodCode).phases.find(ph => ph.state === phaseState);
+  const allUp = phase.items.every((_, i) => votes[prodCode][phaseState][i] === 'up');
+
+  phase.items.forEach((_, i) => {
+    votes[prodCode][phaseState][i] = allUp ? null : 'up';
+    document.getElementById(`up-${prodCode}-${phaseState}-${i}`).classList.toggle('active', !allUp);
+    document.getElementById(`dn-${prodCode}-${phaseState}-${i}`).classList.remove('active');
+  });
+
+  const btn = document.getElementById(`app-${prodCode}-${phaseState}`);
+  btn.classList.toggle('all-approved', !allUp);
+  btn.textContent = allUp ? '👍 Schválit vše' : '↩ Zrušit schválení';
+
+  updatePhaseCounter(prodCode, phaseState);
+  checkStepComplete(PRODUCTS.findIndex(p => p.code === prodCode));
+  updateNavButtons();
+}
+
+function updatePhaseCounter(prodCode, phaseState) {
+  const phase = PRODUCTS.find(p => p.code === prodCode).phases.find(ph => ph.state === phaseState);
+  const total = phase.items.length + suggestions[prodCode][phaseState].length;
+  const voted = votes[prodCode][phaseState].filter(Boolean).length;
+  document.getElementById(`cnt-${prodCode}-${phaseState}`).textContent = voted + ' / ' + phase.items.length + ' hlasů';
+  const pct = phase.items.length > 0 ? Math.round(voted / phase.items.length * 100) : 0;
+  document.getElementById(`prg-${prodCode}-${phaseState}`).style.width = pct + '%';
+}
+
+function checkStepComplete(stepIdx) {
+  const prod = PRODUCTS[stepIdx];
+  let total = 0, voted = 0;
+  prod.phases.forEach(ph => {
+    ph.items.forEach((_, i) => { total++; if (votes[prod.code][ph.state][i]) voted++; });
+  });
+  if (voted >= Math.ceil(total * 0.5)) completedSteps.add(stepIdx);
+  else completedSteps.delete(stepIdx);
+  updateStepperUI();
+}
+
+function addSuggestion(prodCode, phaseState) {
+  const inp = document.getElementById(`inp-${prodCode}-${phaseState}`);
+  const val = inp.value.trim();
+  if (!val) return;
+  suggestions[prodCode][phaseState].push({ text: val });
+  const itemsEl = document.getElementById(`items-${prodCode}-${phaseState}`);
+  const row = document.createElement('div');
+  row.className = 'item';
+  row.style.background = 'var(--accent-light)';
+  row.innerHTML = `
+    <div class="item-left">
+      <span class="item-num" style="color:var(--accent)">+</span>
+      <span class="item-text" style="color:var(--accent)">${val} <span class="sys-tag" style="background:var(--accent-light);border-color:var(--accent);color:var(--accent)">váš návrh</span></span>
+    </div>
+    <div class="vote-btns"><span style="font-size:12px;color:var(--accent)">✓ přidáno</span></div>
+  `;
+  itemsEl.appendChild(row);
+  inp.value = '';
+}
+
+async function submitFeedback() {
+  const name = document.getElementById('respondent-name').value.trim();
+  if (!name) return;
+  const btn = document.getElementById('btn-submit');
+  btn.disabled = true;
+  btn.textContent = 'Odesílám…';
+
+  const payload = {
+    respondent: name,
+    timestamp: new Date().toISOString(),
+    votes,
+    suggestions,
+    general_comment: (document.getElementById('general-comment') || {}).value || '',
+  };
+
+  try {
+    await fetch(APPS_SCRIPT_URL, {
+      method: 'POST', mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } catch(e) { console.error(e); }
+
+  document.getElementById('form-section').style.display = 'none';
+  document.getElementById('success-screen').classList.add('show');
+}
+
+function restartForm() {
+  // Reset vše
+  PRODUCTS.forEach(p => {
+    p.phases.forEach(ph => {
+      votes[p.code][ph.state] = new Array(ph.items.length).fill(null);
+      suggestions[p.code][ph.state] = [];
+    });
+  });
+  completedSteps.clear();
+  document.getElementById('respondent-name').value = '';
+  document.getElementById('success-screen').classList.remove('show');
+  document.getElementById('form-section').style.display = '';
+  // Přebuildi UI
+  document.getElementById('stepper').innerHTML = '';
+  document.getElementById('panels').innerHTML = '';
+  buildUI();
+  navigateTo(0);
+}
+
+document.getElementById('respondent-name').addEventListener('input', updateNavButtons);
+
+buildUI();
+updateNavButtons();
+</script>
+</body>
+</html>

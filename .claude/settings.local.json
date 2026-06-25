@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm create *)",
+      "Bash(mv /Users/martinbudin/Desktop/Obch.flow/temp-project/* /Users/martinbudin/Desktop/Obch.flow/)",
+      "Bash(mv /Users/martinbudin/Desktop/Obch.flow/temp-project/.* /Users/martinbudin/Desktop/Obch.flow/)",
+      "Bash(rm -rf /Users/martinbudin/Desktop/Obch.flow/temp-project)",
+      "Bash(npm install *)",
+      "Bash(npm run *)",
+      "Bash(vercel *)",
+      "Bash(npx vite *)",
+      "Bash(lsof -ti:5173)",
+      "WebSearch",
+      "Bash(git init *)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
+    ]
+  }
+}
