@@ -16,16 +16,23 @@ export default function KanbanColumn({ state, columnLabel, effectiveColor, activ
   return (
     <div
       className={`kanban-column d-flex flex-column ${isOver ? 'column-drag-over' : ''}`}
-      style={{ minWidth: 260, width: 270, flexShrink: 0 }}
+      style={{
+        minWidth: 260, width: 270, flexShrink: 0,
+        background: accentColor + '0d',
+        borderTop: `3px solid ${accentColor}`,
+        borderRadius: 10,
+      }}
     >
       {/* Záhlaví sloupce */}
       <div
-        className="rounded-top px-3 pt-3 pb-2"
-        style={{ backgroundColor: state.headerBg }}
+        className="px-3 pt-3 pb-2"
+        style={{
+          background: accentColor + '1a',
+          borderRadius: '8px 8px 0 0',
+        }}
       >
         <div className="d-flex align-items-center justify-content-between mb-1">
           <div className="d-flex align-items-center gap-2">
-            {/* Barevný dot — odráží effectiveColor */}
             <span
               className="rounded-circle flex-shrink-0"
               style={{ width: 9, height: 9, background: accentColor, display: 'inline-block' }}
@@ -73,17 +80,16 @@ export default function KanbanColumn({ state, columnLabel, effectiveColor, activ
             )}
           </div>
         )}
-        <div style={{ height: 3, backgroundColor: accentColor, borderRadius: 2, marginTop: 8, marginLeft: -12, marginRight: -12 }} />
       </div>
 
       {/* Droppable seznam karet */}
       <div
         ref={setNodeRef}
-        className="flex-grow-1 p-2 rounded-bottom"
+        className="flex-grow-1 p-2"
         style={{
           minHeight: 80,
-          backgroundColor: '#f1f3f5',
           transition: 'background-color 0.15s',
+          borderRadius: '0 0 8px 8px',
         }}
       >
         <SortableContext items={activities.map(a => a.id)} strategy={verticalListSortingStrategy}>

@@ -1,8 +1,9 @@
 import { DndContext, PointerSensor, useSensor, useSensors, DragOverlay, closestCorners } from '@dnd-kit/core';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import KanbanColumn from './KanbanColumn';
 import LegalFlowBlock from './LegalFlowBlock';
 import ObchodniKarta from './ObchodniKarta';
+import MobileKanban from './MobileKanban';
 import { SYSTEM_STATES } from '../../data/constants';
 
 export default function KanbanBoard({
@@ -22,6 +23,13 @@ export default function KanbanBoard({
   isColumnHidden,
 }) {
   const [activeId, setActiveId] = useState(null);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+
+  useEffect(() => {
+    const handler = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', handler);
+    return () => window.removeEventListener('resize', handler);
+  }, []);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   const activeActivity = activeId ? activities.find(a => a.id === activeId) : null;
@@ -66,6 +74,22 @@ export default function KanbanBoard({
 
   const visibleStates = SYSTEM_STATES.filter(s => !isColumnHidden?.(s.code));
   const totalColumns = visibleStates.length;
+
+  if (isMobile) {
+    return (
+      <MobileKanban
+        states={visibleStates}
+        activities={activities}
+        onCardClick={onCardClick}
+        onRecordClick={onRecordClick}
+        onNewActivity={onNewActivity}
+        showAvatars={showAvatars}
+        getEffectiveColor={getEffectiveColor}
+        getEffectiveLabel={getEffectiveLabel}
+        isColumnHidden={isColumnHidden}
+      />
+    );
+  }
 
   return (
     <div>
@@ -137,7 +161,12 @@ export default function KanbanBoard({
           </h6>
           <div className="d-flex flex-wrap gap-2">
             {archivedActivities.map(a => (
-              <div key={a.id} className="card border-0 shadow-sm" style={{ opacity: 0.6, minWidth: 220, maxWidth: 260 }}>
+              <div
+                key={a.id}
+                className="card border-0 shadow-sm"
+                style={{ opacity: 0.7, minWidth: 220, maxWidth: 260, cursor: onCardClick ? 'pointer' : 'default' }}
+                onClick={() => onCardClick && onCardClick(a)}
+              >
                 <div className="card-body p-2">
                   <div className="d-flex justify-content-between align-items-start mb-1">
                     <span className="fw-semibold" style={{ fontSize: 13 }}>{a.title}</span>
@@ -145,7 +174,10 @@ export default function KanbanBoard({
                   </div>
                   {a.client_name && <div className="text-muted mb-1" style={{ fontSize: 12 }}>{a.client_name}</div>}
                   {a.archive_reason && <div className="text-muted" style={{ fontSize: 11 }}>{a.archive_reason}</div>}
-                  <button className="btn btn-link btn-sm p-0 mt-1" onClick={() => onRestore(a.id)}>
+                  <button
+                    className="btn btn-link btn-sm p-0 mt-1"
+                    onClick={e => { e.stopPropagation(); onRestore(a.id); }}
+                  >
                     <i className="bi bi-arrow-counterclockwise me-1" />Obnovit
                   </button>
                 </div>

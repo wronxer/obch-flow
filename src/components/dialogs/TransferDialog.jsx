@@ -1,25 +1,34 @@
 import { useState, useMemo } from 'react';
 import Avatar from '../shared/Avatar';
-import { ADVISORS, MANAGER } from '../../data/constants';
 
-const ALL_USERS = [...ADVISORS, MANAGER];
+const ALL_COMPANY_USERS = [
+  { id: 'adv-001', name: 'Petra Svobodová', personal_number: '10234', color: '#0d6efd', initials: 'PS' },
+  { id: 'adv-002', name: 'Tomáš Krejčí',   personal_number: '10567', color: '#198754', initials: 'TK' },
+  { id: 'adv-003', name: 'Jana Horáková',  personal_number: '10892', color: '#dc3545', initials: 'JH' },
+  { id: 'adv-004', name: 'Michal Blaha',   personal_number: '11023', color: '#fd7e14', initials: 'MB' },
+  { id: 'mgr-001', name: 'Martin Novák',   personal_number: '10001', color: '#6f42c1', initials: 'MN' },
+  { id: 'adv-005', name: 'Lucie Marková',  personal_number: '11245', color: '#0891b2', initials: 'LM' },
+  { id: 'adv-006', name: 'Pavel Dvořák',   personal_number: '11367', color: '#7c3aed', initials: 'PD' },
+];
 
 export default function TransferDialog({ show, onHide, activity, currentUser, onTransfer }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [note, setNote] = useState('');
-  const [notify, setNotify] = useState(true);
 
   const filteredUsers = useMemo(() =>
-    ALL_USERS
+    ALL_COMPANY_USERS
       .filter(u => u.id !== currentUser.id && u.id !== activity.owner_id)
-      .filter(u => u.name.toLowerCase().includes(searchQuery.toLowerCase())),
+      .filter(u =>
+        u.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        u.personal_number.includes(searchQuery)
+      ),
     [searchQuery, activity.owner_id, currentUser.id]
   );
 
-  const selected = ALL_USERS.find(u => u.id === selectedUserId);
+  const selected = ALL_COMPANY_USERS.find(u => u.id === selectedUserId);
 
-  const handleSubmit = () => {
+  function handleSubmit() {
     if (!selectedUserId) return;
     onTransfer({
       activityId: activity.id,
@@ -28,15 +37,14 @@ export default function TransferDialog({ show, onHide, activity, currentUser, on
       newOwnerInitials: selected.initials,
       newOwnerColor: selected.color,
       note: note.trim(),
-      notify,
     });
     onHide();
-  };
+  }
 
   if (!show) return null;
 
   return (
-    <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.4)' }}>
+    <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.4)', zIndex: 1055 }}>
       <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: 540 }}>
         <div className="modal-content border-0 shadow-lg" style={{ borderRadius: 12 }}>
 
@@ -76,13 +84,13 @@ export default function TransferDialog({ show, onHide, activity, currentUser, on
                 <input
                   type="text"
                   className="form-control border-start-0"
-                  placeholder="Vyhledat uživatele..."
+                  placeholder="Jméno nebo osobní číslo…"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                 />
               </div>
 
-              <div className="border rounded" style={{ maxHeight: 200, overflowY: 'auto' }}>
+              <div className="border rounded" style={{ maxHeight: 220, overflowY: 'auto' }}>
                 {filteredUsers.length === 0 ? (
                   <div className="text-muted small text-center py-3">
                     Žádný uživatel nenalezen
@@ -99,8 +107,8 @@ export default function TransferDialog({ show, onHide, activity, currentUser, on
                     >
                       <Avatar advisor={u} size="sm" />
                       <span className="fw-semibold small">{u.name}</span>
-                      <span className="text-muted ms-auto" style={{ fontSize: '0.72rem' }}>
-                        {u.id === MANAGER.id ? 'Manažer' : 'Poradce'}
+                      <span className="text-muted ms-auto" style={{ fontSize: '0.72rem', fontFamily: 'monospace' }}>
+                        #{u.personal_number}
                       </span>
                       {selectedUserId === u.id && (
                         <i className="bi bi-check-circle-fill text-primary" />
@@ -126,17 +134,9 @@ export default function TransferDialog({ show, onHide, activity, currentUser, on
               />
             </div>
 
-            <div className="form-check">
-              <input
-                type="checkbox"
-                className="form-check-input"
-                id="transfer-notify"
-                checked={notify}
-                onChange={e => setNotify(e.target.checked)}
-              />
-              <label className="form-check-label small" htmlFor="transfer-notify">
-                Upozornit nového vlastníka in-app notifikací
-              </label>
+            <div className="alert alert-info py-2 px-3 small mb-0">
+              <i className="bi bi-bell me-1" />
+              Nový vlastník bude upozorněn notifikací.
             </div>
           </div>
 

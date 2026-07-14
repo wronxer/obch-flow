@@ -1,3 +1,4 @@
+import { useState, useRef } from 'react';
 import { RECORD_TYPES, PRIORITY_OPTIONS, ADVISORS, MANAGER } from '../../data/constants';
 
 const ALL_PEOPLE = [MANAGER, ...ADVISORS];
@@ -37,11 +38,47 @@ function Row({ icon, children }) {
   );
 }
 
+function formatFileSize(bytes) {
+  if (!bytes) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1048576) return `${Math.round(bytes / 1024)} kB`;
+  return `${(bytes / 1048576).toFixed(1)} MB`;
+}
+
+function getFileIcon(mimeType) {
+  if (!mimeType) return 'bi-file-earmark';
+  if (mimeType.startsWith('image/')) return 'bi-file-earmark-image';
+  if (mimeType === 'application/pdf') return 'bi-file-earmark-pdf';
+  if (mimeType.includes('word')) return 'bi-file-earmark-word';
+  if (mimeType.includes('excel') || mimeType.includes('sheet')) return 'bi-file-earmark-excel';
+  return 'bi-file-earmark';
+}
+
 export default function ZaznamDetailModal({ record, activity, onClose, onCompleteTask, onEdit }) {
   const meta = RECORD_TYPES.find(r => r.code === record.type) || RECORD_TYPES[0];
   const priority = PRIORITY_OPTIONS.find(p => p.code === record.priority);
   const dateLabel = fmt(record.date || record.deadline_date);
   const timeLabel = record.time_start || record.deadline_time || '';
+  const [attachments, setAttachments] = useState(record.attachments || []);
+  const fileInputRef = useRef(null);
+
+  function handleFileUpload(e) {
+    const files = Array.from(e.target.files || []);
+    const newAtts = files.map(f => ({
+      id: 'att-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      file_name: f.name,
+      file_size: f.size || Math.floor(Math.random() * 500000) + 10000,
+      mime_type: f.type || 'application/octet-stream',
+      uploaded_by: 'Petra Svobodová',
+      uploaded_at: new Date().toISOString(),
+    }));
+    setAttachments(prev => [...prev, ...newAtts]);
+    e.target.value = '';
+  }
+
+  function removeAttachment(id) {
+    setAttachments(prev => prev.filter(a => a.id !== id));
+  }
 
   return (
     <div
@@ -163,6 +200,50 @@ export default function ZaznamDetailModal({ record, activity, onClose, onComplet
                 style={{ background: '#f8f9fa', fontSize: '0.875rem', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}
               >
                 {record.note}
+              </div>
+            )}
+
+            {/* Přílohy — jen pro TASK */}
+            {record.type === 'TASK' && (
+              <div className="pt-2" style={{ borderTop: '1px solid #f0f0f0' }}>
+                <div className="fw-semibold mb-2" style={{ fontSize: '0.8rem', color: '#495057' }}>
+                  <i className="bi bi-paperclip me-1" />Přílohy
+                </div>
+                <div
+                  className="border rounded p-3 text-center mb-2"
+                  style={{ borderColor: '#dee2e6', borderStyle: 'dashed', cursor: 'pointer', fontSize: '0.82rem' }}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    className="d-none"
+                    multiple
+                    onChange={handleFileUpload}
+                  />
+                  <i className="bi bi-cloud-upload text-muted d-block mb-1" style={{ fontSize: '1.4rem' }} />
+                  <span className="text-muted">Klikněte nebo přetáhněte soubory</span>
+                </div>
+                {attachments.map(att => (
+                  <div key={att.id} className="d-flex align-items-center gap-2 py-1 border-bottom">
+                    <i className={`bi ${getFileIcon(att.mime_type)} text-primary flex-shrink-0`} style={{ fontSize: 16 }} />
+                    <span className="small flex-grow-1 text-truncate">{att.file_name}</span>
+                    <span className="text-muted flex-shrink-0" style={{ fontSize: '0.72rem' }}>
+                      {formatFileSize(att.file_size)}
+                    </span>
+                    <button
+                      className="btn btn-sm p-0 text-danger flex-shrink-0"
+                      style={{ lineHeight: 1 }}
+                      onClick={() => removeAttachment(att.id)}
+                      title="Odebrat"
+                    >
+                      <i className="bi bi-x" />
+                    </button>
+                  </div>
+                ))}
+                {attachments.length === 0 && (
+                  <div className="text-muted text-center" style={{ fontSize: '0.75rem' }}>Žádné přílohy</div>
+                )}
               </div>
             )}
 

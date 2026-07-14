@@ -1,9 +1,7 @@
 # CHANGES_SO_FAR — Odchylky prototypu od PATCH zadání
 
-Cíl: synchronizace s analytikem pro update Confluence zadání před implementací
-FREQ-289-26/27/28 (T-78–T-82).
-
-Poslední stav prototypu: T-77 dokončen, build OK.
+Cíl: synchronizace s analytikem pro update Confluence zadání.
+Stav: T-82 dokončen (owner/proklik/typeahead), T-83–T-92 PATCH_OMAP_MEETING.md spuštěno.
 
 ---
 
@@ -24,8 +22,7 @@ V_REALIZACI:   '#16a34a'  // zelená (green-600)
 **Navíc:** `SYSTEM_STATES` objekty mají nová pole `headerBg`, `headerText`, `accent`
 pro pastelové záhlaví sloupců — nenaplánováno v žádném PATCH.
 
-**Důvod:** Vizuální rozlišitelnost sloupců při demo prezentaci — Bootstrap defaults
-jsou příliš blízké a nevýrazné.
+**Důvod:** Vizuální rozlišitelnost sloupců při demo prezentaci.
 
 ---
 
@@ -37,9 +34,7 @@ z `mockData.js`.
 **Implementováno:** `MOCK_SUBCATEGORIES` je v `/src/data/constants.js` (řádek 277),
 spolu s `CHECKLIST_TEMPLATES` a `getChecklistTemplate()`.
 
-**Důvod:** Zamezení cirkulárního importu — `constants.js` importuje `MOCK_SUBCATEGORIES`
-pro `getChecklistTemplate()`, a `mockData.js` importuje `getChecklistTemplate` z `constants.js`.
-Kdybychom MOCK_SUBCATEGORIES nechali v mockData.js, vznikl by cyklický import.
+**Důvod:** Zamezení cirkulárního importu.
 
 ---
 
@@ -48,15 +43,10 @@ Kdybychom MOCK_SUBCATEGORIES nechali v mockData.js, vznikl by cyklický import.
 **PATCH:** PATCH_UI_REDESIGN navrhoval jen `ActivityDetailModal.jsx` (modal-xl).
 
 **Implementováno:** Existují dvě varianty detailu:
-- `ActivityDetailModal.jsx` — primární, modal-xl, otevírá se klikem na kartičku
+- `ActivityDetailModal.jsx` — primární, modal-xl
 - `ActivityDetailPage.jsx` — full-page inline varianta s `InlineEditPanel`
-  pro editaci přímo na stránce (bez modalu)
 
-`ActivityDetailPage.jsx` obsahuje `InlineEditPanel` komponentu pro inline editaci
-polí (název, produkt, zdroj, hodnota OA) bez nutnosti otevírat dialog.
-
-**Důvod:** Přidána pro pohodlnější přístup k editaci při demo prezentaci na větší
-obrazovce (tablet/desktop).
+**Důvod:** Pohodlnější přístup k editaci při demo prezentaci.
 
 ---
 
@@ -65,13 +55,9 @@ obrazovce (tablet/desktop).
 **PATCH:** Žádný PATCH soubor nezmiňuje `ZaznamDetailModal.jsx`.
 
 **Implementováno:** `/src/components/dialogs/ZaznamDetailModal.jsx` — modal pro
-zobrazení a editaci existujícího záznamu z Timeline (read-only náhled + možnost
-smazat). Používá `RECORD_TYPES`, `PRIORITY_OPTIONS`, `ADVISORS`, `MANAGER`
-z constants.js.
+zobrazení a editaci existujícího záznamu z Timeline.
 
 **Důvod:** TimelineTab dle PATCH_FREQ289_19 má overflow menu "Upravit / Smazat".
-Komponenta zajišťuje "zobrazení detailu" při kliku na záznam v Timeline — doplněno
-při implementaci T-27b/T-27c.
 
 ---
 
@@ -79,122 +65,115 @@ při implementaci T-27b/T-27c.
 
 **PATCH:** PATCH_FREQ289_19 definoval 5 typů: TASK, MEETING, EVENT, CALL, NOTE.
 
-**Implementováno:** 6 typů — přidán:
-```js
-{ code: 'STATE_CHANGE', label: 'Stav', icon: 'bi-arrow-right-circle', color: 'secondary' }
-```
-
-**Důvod:** MockData obsahuje systémové záznamy o přesunu stavu
-(`type: 'STATE_CHANGE'`). Bez definice v RECORD_TYPES by TimelineTab nemohl
-správně zobrazit ikonu a barvu těchto záznamů.
+**Implementováno:** 6 typů — přidán `STATE_CHANGE` pro systémové záznamy o přesunu stavu.
 
 ---
 
 ## 6. makeChecklistFromSource() / getChecklistBySource() — extra funkce
 
-**PATCH:** PATCH_CHECKLIST_UPDATE a PATCH_OSTATNI_SUBCATEGORY navrhují jen
-`makeChecklist(productType, subcategoryId)`.
-
-**Implementováno:**
-- `makeChecklistFromSource(source, productType, subcategoryId)` v `mockData.js`
-- `getChecklistBySource(source, productType, subcategoryId)` v `constants.js`
-
-`useKanban.addActivity()` přijímá volitelné pole `checklist_source` — pokud je
-vyplněno, použije `makeChecklistFromSource()` místo výchozího `makeChecklist()`.
-
-**Důvod:** Přidáno při implementaci PATCH_CHECKLIST_UPDATE pro podporu budoucích
-šablon checklistů specifických per zdroj leadu (např. jiný checklist pro walk-in
-vs. doporučení). Zatím není využito v UI, ale infrastruktura existuje.
+**Implementováno:** Infrastruktura pro šablony checklistů per zdroj leadu. Zatím
+nevyužito v UI.
 
 ---
 
 ## 7. SOURCE_ICONS — export z constants.js
 
-**PATCH:** Žádný PATCH explicitně nevyžadoval `SOURCE_ICONS` v `constants.js`.
-
-**Implementováno:** `SOURCE_ICONS` exportován z `constants.js` (řádek 87) —
-mapuje stringy zdrojů na Bootstrap Icons:
-```js
-'Koupený' → 'bi-currency-dollar'
-'Doporučení' → 'bi-people-fill'
-atd.
-```
-
-**Důvod:** Zdroj ikon byl v CONTEXT.md, ale chyběl centrální export.
-Přidáno při PATCH_UI_REDESIGN aby ObchodniKarta, ActivityDetailModal a
-ActivitySidebar sdílely stejné mapování.
+**Implementováno:** `SOURCE_ICONS` mapuje stringy zdrojů na Bootstrap Icons.
 
 ---
 
-## 8. addActivity v useKanban — vždy nastavuje advisor na ADVISORS[0]
+## 8. addActivity — owner z currentUser
 
-**PATCH:** PATCH_OWNER_CLIENT_STUB (T-79) plánuje přidat `owner_id` a
-`created_by_id` na aktivity. Stávající addActivity zatím hardcoduje:
-```js
-advisor_id: 'adv-001',
-advisor_name: 'Petra Svobodová',
-```
-
-**Implementováno:** useKanban.addActivity() (řádek 60–61) nekopíruje `currentUser`
-do nové aktivity — vždy použije adv-001 (Petra Svobodová) bez ohledu na přihlášenou
-roli.
-
-**Důvod:** Owner/created_by koncept nebyl implementován do T-77. T-79 toto opraví.
+**PATCH_OMAP_MEETING (G3):** Manažer má plný edit podřízených aktivit. Aktuálně
+useKanban.addActivity() kopíruje owner z formu nebo currentUser.
 
 ---
 
-## 9. DetailDrawer.jsx — zachován, ale nepoužívaný
+## 9. DetailDrawer.jsx — zachován, nepoužívaný (mrtvý kód)
 
-**PATCH:** PATCH_UI_REDESIGN (T-33) navrhoval "smazat DetailDrawer.jsx, vytvořit
-ActivityDetailModal.jsx".
-
-**Implementováno:** `DetailDrawer.jsx` je ve `/src/components/detail/DetailDrawer.jsx`
-a nebyl smazán. Žádný kód ho neimportuje — je to mrtvý kód.
-
-**Důvod:** Opatrnost při refaktoringu — soubor zůstal jako záloha při přechodu
-na modal. Lze smazat.
+Viz dřívější entry — lze smazat.
 
 ---
 
 ## 10. Předávání currentUser — prop drilling (ne Context API)
 
-**PATCH:** PATCH_COMMENTS zmiňuje "předej z App context". PATCH_FREQ_21_22_23
-říká "předej currentUser z App.jsx".
-
-**Implementováno:** `currentUser` se předává jako prop přes prop drilling:
-`App.jsx → ActivityDetailModal → CommentThread / ChecklistTab`.
-
-Žádný React Context (`createContext`) pro currentUser není vytvořen.
-
-**Důvod:** Pro rozsah prototypu je prop drilling dostačující a přehledný.
-Context by byl vhodný při hlubším stromu komponent.
+`currentUser` se předává jako prop: `App.jsx → ActivityDetailModal → CommentThread / ChecklistTab`.
 
 ---
 
 ## 11. Klienti v mockData — client_card_id existuje
 
-**Relevantní pro T-80 (proklik na klienta):**
-
-Část aktivit v mockData.js má `client_card_id` vyplněno (např. `'kk-101'`).
-PATCH_OWNER_CLIENT_STUB (FREQ-289-27) počítá s tímto polem pro proklik.
-
-`ActivityDetailModal.jsx` (ActivitySidebar) na řádku 59–62 má **placeholder odkaz**
-`href="#"` pro kartu klienta — jen zobrazí text, klik je zrušen `e.preventDefault()`.
-T-80 tuto část nahradí reálným `<a href="/klient/...">` s `target="_blank"`.
+Proklik na klientskou kartu implementován v ActivitySidebar (`target="_blank"`).
 
 ---
 
-## Shrnutí pro analytika
+## 12. COLUMN_COLOR_PALETTE — bude aktualizována (T-86)
 
-| Oblast | PATCH navrhoval | Reálně | Dopad |
-|---|---|---|---|
-| Barvy stavů | Bootstrap defaults | Vivid custom paleta | Vizuální, nelze použít Bootstrap class tokeny |
-| MOCK_SUBCATEGORIES | v mockData.js | v constants.js | Import pořadí závisí na nové lokaci |
-| Detail aktivity | 1 komponenta (modal) | 2 komponenty (modal + page) | Confluence: zmínit obě varianty |
-| Záznam detail | — | ZaznamDetailModal.jsx | Nová komponenta nenaplánovaná v PATCH |
-| RECORD_TYPES | 5 typů | 6 typů (+STATE_CHANGE) | Confluence: doplnit STATE_CHANGE |
-| Checklist zdroj | — | makeChecklistFromSource() | Infrastruktura pro budoucí per-zdroj šablony |
-| Owner na aktivitě | T-79 | Hardcoded adv-001 | T-79 opraví |
-| DetailDrawer.jsx | Smazat | Zůstal (mrtvý kód) | Smazat po T-82 |
-| currentUser | Context API | Prop drilling | V prototypu OK |
-| Proklik na klienta | T-80 | Placeholder href="#" | T-80 opraví |
+**PATCH_OMAP_MEETING (C1):** PATCH navrhuje novou paletu sladěnou s BeTy/EPP 2.0
+a odebrání hex inputu z ColorPickerDropdown.
+
+**Aktuální stav:** Stará paleta s 12 barvami (Bootstrap defaults). Po T-86 bude
+nahrazena 8 přesnými barvami dle PATCH (hex input odstraněn).
+
+---
+
+## 13. ChecklistTab — jednoúrovňový checkbox (bude rozšířen T-84)
+
+**Aktuální stav:** `ChecklistItemRow` má jen checkbox (checked/unchecked), bez
+možnosti cíleně vyřadit krok (excluded).
+
+**Po T-84:** 3 stavy (splněno / vyřazeno / nesplněno), `excluded` pole v items,
+`excludeChecklistItem()` v useKanban, getChecklistProgress ignoruje excluded.
+
+---
+
+## 14. KanbanColumn — záhlaví a pozadí dle headerBg (bude rozšířeno T-86)
+
+**Aktuální stav:** Sloupec má pastelové záhlaví (`headerBg`) ale tělo sloupce
+je průhledné.
+
+**Po T-86:** Celý sloupec dostane jemné barevné pozadí (effectiveColor + '0d'),
+výrazný horní pruh (`borderTop: 3px solid effectiveColor`).
+
+---
+
+## 15. TransferDialog — filtrace na tým (bude rozšířena T-90)
+
+**Aktuální stav:** TransferDialog nabízí seznam ADVISORS (4 poradci z týmu).
+
+**Po T-90:** Celofiremní seznam ALL_COMPANY_USERS (7 osob) s osobním číslem místo
+role, checkbox notifikace odebrán → info text "Nový vlastník bude upozorněn notifikací."
+
+---
+
+## 16. Archiv — kartičky nejsou klikatelné (bude opraveno T-87)
+
+**Aktuální stav:** Archivované aktivity v toggle sekci jsou zobrazeny jen
+jako statický seznam, neklikatelné.
+
+**Po T-87:** Klik otevře detail v read-only s tlačítkem Obnovit, dvoustupňový
+DeleteConfirmDialog pro trvalé smazání.
+
+---
+
+## 17. Mobilní varianta — horizontální scroll (bude nahrazena T-91)
+
+**Aktuální stav:** Na mobilu kanban používá horizontální CSS scroll-snap.
+
+**Po T-91:** Nová komponenta MobileKanban s přepínačem stavů (chevron left/right),
+tečkovým indikátorem, automatickým breakpointem 768px.
+
+---
+
+## Shrnutí pro analytika — PATCH_OMAP_MEETING
+
+| Změna (A–H) | Implementace | Úkol |
+|---|---|---|
+| A — Vyřazení kroku (excluded) | T-84 | mockData + useKanban + ChecklistTab |
+| B — Badge splnění v Timeline | T-85 | ChecklistCompleteBadge.jsx |
+| C — Barvení celého sloupce | T-86 | KanbanColumn + paleta + hex input off |
+| D — Mazání double-check + archiv | T-87 | DeleteConfirmDialog + deleteActivity |
+| E — Následné podmínky → úkoly | T-88 | FOLLOWUP_CONDITIONS + dialog + flag |
+| F — Přílohy u TASK | T-89 | upload zóna mock v ZaznamDetailModal |
+| G — Delegace celofiremní | T-90 | ALL_COMPANY_USERS + notifikace vždy |
+| H — Mobilní kompaktní varianta | T-91 | MobileKanban.jsx + breakpoint 768px |

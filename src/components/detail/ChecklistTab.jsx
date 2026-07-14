@@ -17,6 +17,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { SYSTEM_STATES, CHECKLIST_TEMPLATE_SOURCES, getCustomChecklistTemplate, saveCustomChecklistTemplate, getChecklistBySource } from '../../data/constants';
 import { formatRelativeDate } from '../../utils/format';
+import FollowupConditionsDialog from '../dialogs/FollowupConditionsDialog';
 
 const STATE_COLORS = Object.fromEntries(SYSTEM_STATES.map(s => [s.code, s.accent]));
 const STATE_ORDER = SYSTEM_STATES.map(s => s.code);
@@ -40,8 +41,11 @@ function getChecklistProgress(activity) {
   if (!activity.checklist) return { done: 0, total: 0 };
   let done = 0, total = 0;
   activity.checklist.forEach(section => {
-    section.items.forEach(item => { total++; if (item.checked) done++; });
-    section.custom_items.forEach(item => { total++; if (item.checked) done++; });
+    [...section.items, ...section.custom_items].forEach(item => {
+      if (item.excluded) return;
+      total++;
+      if (item.checked) done++;
+    });
   });
   return { done, total };
 }
@@ -60,19 +64,49 @@ function formatDate(isoStr) {
   return `${d}. ${m}. ${y}`;
 }
 
-function ChecklistItemRow({ item, onToggle, onDelete, isReadOnly, canDelete, dragHandleProps }) {
+function ChecklistItemRow({ item, onToggle, onExclude, onDelete, isReadOnly, canDelete, dragHandleProps }) {
   return (
-    <div className="d-flex align-items-start gap-2 py-2" style={{ borderBottom: '1px solid #f1f3f5' }}>
-      <input
-        type="checkbox"
-        className="form-check-input mt-1 flex-shrink-0"
-        checked={item.checked}
-        disabled={isReadOnly && !item.is_custom}
-        onChange={onToggle}
-        style={{ cursor: (isReadOnly && !item.is_custom) ? 'not-allowed' : 'pointer' }}
-      />
+    <div
+      className="d-flex align-items-start gap-2 py-2"
+      style={{ borderBottom: '1px solid #f1f3f5', opacity: item.excluded ? 0.8 : 1 }}
+    >
+      {/* Checkbox / stavová ikona */}
+      <button
+        className="btn p-0 border-0 flex-shrink-0 mt-1"
+        style={{ width: 18, height: 18, background: 'none' }}
+        disabled={(isReadOnly && !item.is_custom) || item.excluded}
+        onClick={() => !item.excluded && onToggle()}
+        title={item.excluded ? 'Vyřazeno' : item.checked ? 'Splněno — klikem odznačit' : 'Označit jako splněno'}
+      >
+        {item.excluded ? (
+          <span style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            width: 18, height: 18, borderRadius: 4,
+            background: '#fef2f2', border: '1.5px solid #dc3545', color: '#dc3545',
+          }}>
+            <i className="bi bi-x" style={{ fontSize: '0.85rem' }} />
+          </span>
+        ) : item.checked ? (
+          <span style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            width: 18, height: 18, borderRadius: 4,
+            background: '#f0fdf4', border: '1.5px solid #16a34a', color: '#16a34a',
+          }}>
+            <i className="bi bi-check" style={{ fontSize: '0.85rem' }} />
+          </span>
+        ) : (
+          <span style={{
+            display: 'block', width: 18, height: 18, borderRadius: 4,
+            border: '1.5px solid #ced4da',
+          }} />
+        )}
+      </button>
+
       <div className="flex-grow-1">
-        <span className={`small${item.checked ? ' text-decoration-line-through text-muted' : ''}`}>
+        <span className="small" style={{
+          textDecoration: (item.checked || item.excluded) ? 'line-through' : 'none',
+          color: item.excluded ? '#dc3545' : item.checked ? '#6c757d' : 'inherit',
+        }}>
           {item.text}
           {item.sys && (
             <span className="badge bg-secondary bg-opacity-25 text-secondary ms-1"
@@ -88,18 +122,16 @@ function ChecklistItemRow({ item, onToggle, onDelete, isReadOnly, canDelete, dra
           )}
         </span>
 
-        {item.checked_at && (
-          <div
-            className={`d-flex align-items-center gap-1 mt-1 ${item.checked ? 'text-success' : 'text-danger'}`}
-            style={{ fontSize: '0.72rem' }}
-          >
-            <i className={`bi ${item.checked ? 'bi-check-circle' : 'bi-arrow-counterclockwise'}`} />
-            <span>
-              {item.checked ? 'Splnil/a' : 'Odvolal/a'}{' '}
-              <strong>{item.checked_by_name || 'Systém'}</strong>
-              {' · '}
-              {formatRelativeDate(item.checked_at)}
-            </span>
+        {item.excluded && item.excluded_at && (
+          <div className="text-danger mt-1" style={{ fontSize: '0.72rem' }}>
+            <i className="bi bi-x-circle me-1" />
+            Vyřadil/a <strong>{item.excluded_by_name || 'Systém'}</strong>{' · '}{formatRelativeDate(item.excluded_at)}
+          </div>
+        )}
+        {!item.excluded && item.checked_at && (
+          <div className="text-success mt-1" style={{ fontSize: '0.72rem' }}>
+            <i className="bi bi-check-circle me-1" />
+            Splnil/a <strong>{item.checked_by_name || 'Systém'}</strong>{' · '}{formatRelativeDate(item.checked_at)}
           </div>
         )}
       </div>
@@ -115,7 +147,19 @@ function ChecklistItemRow({ item, onToggle, onDelete, isReadOnly, canDelete, dra
         </span>
       )}
 
-      {canDelete && !isReadOnly && (
+      {/* Vyřadit / vrátit tlačítko */}
+      {!isReadOnly && onExclude && (
+        <button
+          className={`btn btn-sm p-0 border-0 flex-shrink-0 mt-1 ${item.excluded ? 'text-secondary' : 'text-danger'}`}
+          style={{ width: 20, height: 20, opacity: 0.55, fontSize: '0.8rem', lineHeight: 1 }}
+          onClick={onExclude}
+          title={item.excluded ? 'Vrátit zpět' : 'Označit jako cíleně neprovedený'}
+        >
+          <i className={`bi ${item.excluded ? 'bi-arrow-counterclockwise' : 'bi-x-lg'}`} />
+        </button>
+      )}
+
+      {canDelete && !isReadOnly && !onExclude && (
         <button
           className="btn btn-link p-0 text-muted flex-shrink-0"
           style={{ fontSize: 13, lineHeight: 1, opacity: 0.5 }}
@@ -129,7 +173,7 @@ function ChecklistItemRow({ item, onToggle, onDelete, isReadOnly, canDelete, dra
   );
 }
 
-function SortableChecklistItem({ item, sectionPhase, ...rest }) {
+function SortableChecklistItem({ item, sectionPhase, ...rest }) { // rest includes onExclude, onToggle, etc.
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
     data: { type: 'item', phase: sectionPhase },
@@ -243,13 +287,14 @@ function LoadTemplatePanel({ currentSource, productType, subcategoryId, onLoad, 
   );
 }
 
-export default function ChecklistTab({ activity, onToggleChecklistItem, onAddCustomChecklistItem, onUpdateChecklist, getEffectiveColor }) {
+export default function ChecklistTab({ activity, onToggleChecklistItem, onExcludeChecklistItem, onAddCustomChecklistItem, onUpdateChecklist, onGenerateFollowupTasks, getEffectiveColor }) {
   const checklist = activity.checklist || [];
   const progress = getChecklistProgress(activity);
   const [newItemText, setNewItemText] = useState('');
   const [addingToPhase, setAddingToPhase] = useState(null);
   const [showLoadPanel, setShowLoadPanel] = useState(false);
   const [showSaveConfirm, setShowSaveConfirm] = useState(false);
+  const [showFollowup, setShowFollowup] = useState(false);
   const [collapsedPhases, setCollapsedPhases] = useState(() =>
     getDefaultCollapsed(activity.checklist || [], activity.system_state)
   );
@@ -323,8 +368,8 @@ export default function ChecklistTab({ activity, onToggleChecklistItem, onAddCus
       phase: section.phase,
       label: section.label,
       items: [
-        ...section.items.map(item => ({ id: item.id, text: item.text, sys: item.sys || null })),
-        ...section.custom_items.map(item => ({ id: item.id, text: item.text, sys: null })),
+        ...section.items.filter(i => !i.excluded).map(item => ({ id: item.id, text: item.text, sys: item.sys || null })),
+        ...section.custom_items.filter(i => !i.excluded).map(item => ({ id: item.id, text: item.text, sys: null })),
       ],
     }));
     saveCustomChecklistTemplate(templateToSave, 'Petra Svobodová');
@@ -471,8 +516,9 @@ export default function ChecklistTab({ activity, onToggleChecklistItem, onAddCus
       >
         {checklist.map(section => {
           const allItems = [...section.items, ...section.custom_items];
-          const sectionDone = allItems.filter(i => i.checked).length;
-          const sectionTotal = allItems.length;
+          const activeItems = allItems.filter(i => !i.excluded);
+          const sectionDone = activeItems.filter(i => i.checked).length;
+          const sectionTotal = activeItems.length;
           const isCurrentPhase = section.phase === activity.system_state;
           const isCollapsed = collapsedPhases.has(section.phase);
           const isComplete = sectionTotal > 0 && sectionDone === sectionTotal;
@@ -529,6 +575,7 @@ export default function ChecklistTab({ activity, onToggleChecklistItem, onAddCus
                             isReadOnly={isReadOnly && !item.is_custom}
                             canDelete={!!onUpdateChecklist}
                             onToggle={() => onToggleChecklistItem(activity.id, section.phase, item.id)}
+                            onExclude={onExcludeChecklistItem ? () => onExcludeChecklistItem(activity.id, section.phase, item.id) : undefined}
                             onDelete={() => handleDeleteItem(section.phase, item.id)}
                           />
                         ) : (
@@ -538,6 +585,7 @@ export default function ChecklistTab({ activity, onToggleChecklistItem, onAddCus
                             isReadOnly={isReadOnly && !item.is_custom}
                             canDelete={!!onUpdateChecklist}
                             onToggle={() => onToggleChecklistItem(activity.id, section.phase, item.id)}
+                            onExclude={onExcludeChecklistItem ? () => onExcludeChecklistItem(activity.id, section.phase, item.id) : undefined}
                             onDelete={() => handleDeleteItem(section.phase, item.id)}
                           />
                         )
@@ -606,7 +654,7 @@ export default function ChecklistTab({ activity, onToggleChecklistItem, onAddCus
       </DndContext>
 
       {/* Uložit jako vlastní šablonu */}
-      {!isReadOnly && onUpdateChecklist && (isModified || currentSource !== 'CUSTOM') && (
+      {!isReadOnly && onUpdateChecklist && (
         <div className="mt-2 pt-2 border-top">
           {showSaveConfirm ? (
             <div className="d-flex align-items-center gap-2 p-2 rounded" style={{ background: '#fff8e1', border: '1px solid #ffc107' }}>
@@ -626,6 +674,28 @@ export default function ChecklistTab({ activity, onToggleChecklistItem, onAddCus
             </button>
           )}
         </div>
+      )}
+
+      {/* Následné podmínky — pouze pro hypotéku */}
+      {activity.product_type === 'HYPOTEKA' && onGenerateFollowupTasks && (
+        <div className="mt-3 pt-2 border-top">
+          <button
+            className="btn btn-outline-primary btn-sm w-100"
+            onClick={() => setShowFollowup(true)}
+          >
+            <i className="bi bi-list-check me-1" />
+            Následné podmínky čerpání
+          </button>
+        </div>
+      )}
+
+      {showFollowup && (
+        <FollowupConditionsDialog
+          show={showFollowup}
+          onHide={() => setShowFollowup(false)}
+          activity={activity}
+          onGenerate={onGenerateFollowupTasks}
+        />
       )}
     </div>
   );

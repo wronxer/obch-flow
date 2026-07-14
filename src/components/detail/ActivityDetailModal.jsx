@@ -300,6 +300,7 @@ export default function ActivityDetailModal({
   onAddRecord,
   onShowToast,
   onToggleChecklistItem,
+  onExcludeChecklistItem,
   onAddCustomChecklistItem,
   onAddComment,
   onEditComment,
@@ -498,6 +499,7 @@ export default function ActivityDetailModal({
                   <ChecklistTab
                     activity={activity}
                     onToggleChecklistItem={onToggleChecklistItem}
+                    onExcludeChecklistItem={onExcludeChecklistItem}
                     onAddCustomChecklistItem={onAddCustomChecklistItem}
                     getEffectiveColor={getEffectiveColor}
                   />

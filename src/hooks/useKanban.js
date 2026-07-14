@@ -10,8 +10,11 @@ function getChecklistProgress(activity) {
   if (!activity.checklist) return { done: 0, total: 0 };
   let done = 0, total = 0;
   activity.checklist.forEach(section => {
-    section.items.forEach(item => { total++; if (item.checked) done++; });
-    section.custom_items.forEach(item => { total++; if (item.checked) done++; });
+    [...section.items, ...section.custom_items].forEach(item => {
+      if (item.excluded) return;
+      total++;
+      if (item.checked) done++;
+    });
   });
   return { done, total };
 }
@@ -178,6 +181,30 @@ export function useKanban() {
     }));
   }
 
+  function excludeChecklistItem(activityId, phase, itemId, currentUser) {
+    setActivities(prev => prev.map(a => {
+      if (a.id !== activityId) return a;
+      const now = new Date().toISOString();
+      const newChecklist = a.checklist.map(section => {
+        if (section.phase !== phase) return section;
+        const toggle = (items) => items.map(item => {
+          if (item.id !== itemId) return item;
+          const nowExcluded = !item.excluded;
+          return {
+            ...item,
+            excluded: nowExcluded,
+            checked: false,
+            excluded_by_id: nowExcluded ? (currentUser?.id || null) : null,
+            excluded_by_name: nowExcluded ? (currentUser?.name || null) : null,
+            excluded_at: nowExcluded ? now : null,
+          };
+        });
+        return { ...section, items: toggle(section.items), custom_items: toggle(section.custom_items) };
+      });
+      return { ...a, checklist: newChecklist, updated_at: now };
+    }));
+  }
+
   function addCustomChecklistItem(activityId, phase, text) {
     setActivities(prev => prev.map(a => {
       if (a.id !== activityId) return a;
@@ -290,6 +317,28 @@ export function useKanban() {
     ));
   }
 
+  function deleteActivity(activityId) {
+    setActivities(prev => prev.filter(a => a.id !== activityId));
+  }
+
+  function generateFollowupTasks(activityId, conditions) {
+    setActivities(prev => prev.map(a => {
+      if (a.id !== activityId) return a;
+      const newTasks = conditions.map(c => ({
+        id: 'rec-fc-' + c.id + '-' + Date.now(),
+        type: 'TASK',
+        title: c.label,
+        deadline_date: c.deadline || null,
+        task_status: 'OPEN',
+        is_followup_condition: true,
+        followup_condition_id: c.id,
+        created_at: new Date().toISOString(),
+        is_system: false,
+      }));
+      return { ...a, records: [...(a.records || []), ...newTasks] };
+    }));
+  }
+
   function addComment(activityId, body, currentUser) {
     const comment = {
       id: 'cmt-' + Date.now(),
@@ -347,7 +396,10 @@ export function useKanban() {
     sjednat,
     restoreActivity,
     addRecord,
+    deleteActivity,
+    generateFollowupTasks,
     toggleChecklistItem,
+    excludeChecklistItem,
     addCustomChecklistItem,
     duplicateActivity,
     addComment,

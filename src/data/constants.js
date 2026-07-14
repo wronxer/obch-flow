@@ -1,16 +1,13 @@
+// Paleta sladěna s BeTy/EPP 2.0 — přesné hodnoty OB-v13-50
 export const COLUMN_COLOR_PALETTE = [
-  { hex: '#6c757d', label: 'Šedá' },
-  { hex: '#0dcaf0', label: 'Azurová' },
-  { hex: '#6f42c1', label: 'Fialová' },
-  { hex: '#0d6efd', label: 'Modrá' },
-  { hex: '#20c997', label: 'Tyrkysová' },
-  { hex: '#198754', label: 'Zelená' },
-  { hex: '#ffc107', label: 'Žlutá' },
-  { hex: '#fd7e14', label: 'Oranžová' },
-  { hex: '#dc3545', label: 'Červená' },
-  { hex: '#e83e8c', label: 'Růžová' },
-  { hex: '#343a40', label: 'Tmavá' },
-  { hex: '#adb5bd', label: 'Světlá' },
+  { hex: '#7c3aed', label: 'Fialová' },
+  { hex: '#db2777', label: 'Růžová' },
+  { hex: '#ca8a04', label: 'Žlutá' },
+  { hex: '#ea580c', label: 'Oranžová' },
+  { hex: '#16a34a', label: 'Zelená' },
+  { hex: '#0891b2', label: 'Azurová' },
+  { hex: '#2563eb', label: 'Modrá' },
+  { hex: '#64748b', label: 'Šedá' },
 ];
 
 export const SYSTEM_STATE_DEFAULT_COLORS = {
@@ -376,6 +373,17 @@ export const MOCK_SUBCATEGORIES = [
       ]},
     ],
   },
+];
+
+export const FOLLOWUP_CONDITIONS = [
+  { id: 'fc-01', label: 'Kolaudace nemovitosti — doložit kolaudační rozhodnutí', months: 24 },
+  { id: 'fc-02', label: 'Dokončení výstavby — u rozestavěné nemovitosti', months: 24 },
+  { id: 'fc-03', label: 'Vklad zástavního práva do katastru', months: 3 },
+  { id: 'fc-04', label: 'Pojištění nemovitosti + vinkulace ve prospěch banky', months: 1 },
+  { id: 'fc-05', label: 'Doložení účelu čerpání — faktury, kupní smlouva', months: 6 },
+  { id: 'fc-06', label: 'Refinancování / doplacení původního úvěru', months: 3 },
+  { id: 'fc-07', label: 'Aktualizace odhadu nemovitosti — u developerských projektů', months: 24 },
+  { id: 'fc-08', label: 'Čerpání dalších tranší — dle harmonogramu', months: null },
 ];
 
 export function getChecklistTemplate(productType, subcategoryId = null) {

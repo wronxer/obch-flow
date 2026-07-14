@@ -39,7 +39,7 @@ export default function App() {
 
   const { userOverrides, setPreviewOverrides, getEffectiveColor, getEffectiveLabel, isColumnHidden, saveOverrides, resetAllOverrides } = useColumnOverrides();
 
-  const { activities, moveActivity, addActivity, updateActivity, archiveActivity, sjednat, restoreActivity, addRecord, toggleChecklistItem, addCustomChecklistItem, duplicateActivity, addComment, editComment, deleteComment, transferActivity } = useKanban();
+  const { activities, moveActivity, addActivity, updateActivity, archiveActivity, sjednat, restoreActivity, deleteActivity, generateFollowupTasks, addRecord, toggleChecklistItem, excludeChecklistItem, addCustomChecklistItem, duplicateActivity, addComment, editComment, deleteComment, transferActivity } = useKanban();
 
   const currentUser = currentRole === 'manager' ? MANAGER : ADVISORS[0];
 
@@ -216,11 +216,15 @@ export default function App() {
               onAddRecord={addRecord}
               onShowToast={showToast}
               onToggleChecklistItem={(actId, phase, itemId) => toggleChecklistItem(actId, phase, itemId, currentUser)}
+              onExcludeChecklistItem={(actId, phase, itemId) => excludeChecklistItem(actId, phase, itemId, currentUser)}
               onAddCustomChecklistItem={addCustomChecklistItem}
+              onGenerateFollowupTasks={(actId, tasks) => { generateFollowupTasks(actId, tasks); showToast(`Vygenerováno ${tasks.length} úkolů následných podmínek ✓`, 'success'); }}
               onAddComment={addComment}
               onEditComment={editComment}
               onDeleteComment={deleteComment}
               onTransfer={transferActivity}
+              onDelete={(id) => { deleteActivity(id); setSelectedActivity(null); }}
+              onRestore={(id) => { handleRestore(id); }}
               currentUser={currentUser}
               currentRole={currentRole}
               getEffectiveColor={getEffectiveColor}

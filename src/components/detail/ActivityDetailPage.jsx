@@ -9,6 +9,7 @@ import ZaznamDetailModal from '../dialogs/ZaznamDetailModal';
 import NovyZaznamDialog from '../dialogs/NovyZaznamDialog';
 import { SYSTEM_STATES, PRODUCT_TYPES, LEAD_SOURCES, RECORD_TYPES, ADVISORS, MANAGER, SOURCE_ICONS } from '../../data/constants';
 import TransferDialog from '../dialogs/TransferDialog';
+import DeleteConfirmDialog from '../dialogs/DeleteConfirmDialog';
 
 const ALL_PEOPLE = [MANAGER, ...ADVISORS];
 
@@ -334,11 +335,15 @@ export default function ActivityDetailPage({
   onAddRecord,
   onShowToast,
   onToggleChecklistItem,
+  onExcludeChecklistItem,
   onAddCustomChecklistItem,
+  onGenerateFollowupTasks,
   onAddComment,
   onEditComment,
   onDeleteComment,
   onTransfer,
+  onDelete,
+  onRestore,
   currentUser,
   currentRole,
   getEffectiveColor,
@@ -348,14 +353,15 @@ export default function ActivityDetailPage({
   const [showProdukt, setShowProdukt] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showTransfer, setShowTransfer] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState(initialRecord ?? null);
   const [editingRecord, setEditingRecord] = useState(null);
   const menuRef = useRef(null);
   const timelineRef = useRef(null);
   const isManager = currentRole === 'manager';
-  const isOtherAdvisor = isManager && activity.advisor_id !== 'adv-001';
-  const disabled = isOtherAdvisor;
-  const canTransfer = isManager || !disabled;
+  const isOtherAdvisor = false; // G3: manažer má plný edit podřízených
+  const disabled = false;
+  const canTransfer = true;
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -501,6 +507,18 @@ export default function ActivityDetailPage({
                 >
                   <i className="bi bi-archive" />Archivovat
                 </button>
+                {onDelete && (
+                  <>
+                    <hr className="my-1 mx-2" />
+                    <button
+                      className="btn btn-link text-start text-danger text-decoration-none px-3 py-2 d-flex align-items-center gap-2"
+                      style={{ fontSize: 13, whiteSpace: 'nowrap' }}
+                      onClick={() => { setShowMenu(false); setShowDelete(true); }}
+                    >
+                      <i className="bi bi-trash" />Smazat aktivitu
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -512,6 +530,22 @@ export default function ActivityDetailPage({
         <div className="alert alert-warning py-1 px-3 mb-3 rounded small">
           <i className="bi bi-eye me-1" />
           Manažer nemůže editovat aktivity poradce — pouze prohlížení.
+        </div>
+      )}
+
+      {/* Archivní banner */}
+      {activity.archive_status && (
+        <div className="alert alert-secondary d-flex align-items-center justify-content-between py-2 mb-3">
+          <span className="small">
+            <i className="bi bi-archive me-1" />
+            Archivováno: {activity.archive_status === 'LOSS' ? 'Prohra' : activity.archive_status === 'WIN' ? 'Výhra' : 'Jiné'}
+            {activity.archive_reason ? ` — ${activity.archive_reason}` : ''}
+          </span>
+          {onRestore && (
+            <button className="btn btn-sm btn-primary ms-3" onClick={() => { onRestore(activity.id); onClose(); }}>
+              <i className="bi bi-arrow-up-circle me-1" />Obnovit
+            </button>
+          )}
         </div>
       )}
 
@@ -555,7 +589,9 @@ export default function ActivityDetailPage({
           <ChecklistTab
             activity={activity}
             onToggleChecklistItem={onToggleChecklistItem}
+            onExcludeChecklistItem={onExcludeChecklistItem}
             onAddCustomChecklistItem={onAddCustomChecklistItem}
+            onGenerateFollowupTasks={onGenerateFollowupTasks}
             onUpdateChecklist={(newChecklist, newSource) => {
               const upd = { checklist: newChecklist };
               if (newSource) upd.checklist_source = newSource;
@@ -566,7 +602,7 @@ export default function ActivityDetailPage({
         </div>
 
         {/* Sloupec 2: Časová osa (kompaktní) */}
-        <div className="col-lg-4" ref={timelineRef} style={{ borderLeft: '1px solid #e9ecef', paddingLeft: '1rem' }}>
+        <div className="col-lg-4" ref={timelineRef} style={{ borderLeft: '1px solid #e9ecef', paddingLeft: '1rem', overflow: 'hidden' }}>
           <h6 className="fw-semibold mb-2" style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#495057' }}>
             Časová osa
           </h6>
@@ -665,6 +701,19 @@ export default function ActivityDetailPage({
           onTransfer={(data) => {
             onTransfer(data, currentUser);
             if (onShowToast) onShowToast('Aktivita předána ✓', 'success');
+          }}
+        />
+      )}
+
+      {showDelete && onDelete && (
+        <DeleteConfirmDialog
+          show={showDelete}
+          onHide={() => setShowDelete(false)}
+          activity={activity}
+          onDelete={(id) => {
+            onDelete(id);
+            if (onShowToast) onShowToast('Aktivita smazána', 'danger');
+            onClose();
           }}
         />
       )}

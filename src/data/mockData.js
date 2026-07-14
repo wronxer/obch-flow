@@ -11,6 +11,10 @@ function templateToChecklist(template) {
       checked_by_name: null,
       checked_at: null,
       is_custom: false,
+      excluded: false,
+      excluded_by_id: null,
+      excluded_by_name: null,
+      excluded_at: null,
     })),
     custom_items: [],
   }));
@@ -314,7 +318,7 @@ export const mockActivities = [
         id: 'rec-005-03', type: 'STATE_CHANGE',
         title: 'Ke zpracování → K prezentaci',
         date: '2026-04-05', created_by: 'adv-001',
-        created_at: '2026-04-05T09:00:00Z', is_system: true,
+        created_at: '2026-04-05T09:00:00Z', is_system: true, checklist_was_complete: true,
       },
       {
         id: 'rec-005-04', type: 'NOTE', title: 'Preferuje online komunikaci',

@@ -151,11 +151,26 @@
 
 - [x] **T-81** FREQ-289-28: MOCK_CLIENTS v mockData.js, ClientTypeahead.jsx, nahrazení textového inputu klienta v NovaAktivitaDialog, stub client v addActivity(), CLIENT_CREATED record v TimelineTab
 
-- [ ] **T-82** Otestuj: 1) Předání aktivity — TransferDialog se otevře, owner se změní, timeline má OWNER_CHANGED; 2) Klik na klienta otevře placeholder v novém tabu; 3) Typeahead najde existující klienty + nabídne vytvořit nového
+- [x] **T-82** Otestuj: 1) Předání aktivity — TransferDialog se otevře, owner se změní, timeline má OWNER_CHANGED; 2) Klik na klienta otevře placeholder v novém tabu; 3) Typeahead najde existující klienty + nabídne vytvořit nového
+
+---
+
+## FÁZE 10: OMAP meeting patch (PATCH_OMAP_MEETING.md)
+
+- [x] **T-83** CHANGES_SO_FAR.md — přepiš aktuálním stavem před implementací
+- [x] **T-84** (A) Cíleně neprovedený krok — excluded pole, excludeChecklistItem(), 3-stavový render, progress vyluč excluded, šablona vynech excluded
+- [x] **T-85** (B) ChecklistCompleteBadge komponenta, použij v Timeline STATE_CHANGE + záhlaví sloupce
+- [x] **T-86** (C) Barvení celého sloupce — pozadí + záhlaví, paleta bez hex inputu
+- [x] **T-87** (D) DeleteConfirmDialog (2-stupňový), deleteActivity(), archiv klikatelný + Obnovit
+- [x] **T-88** (E) FOLLOWUP_CONDITIONS, FollowupConditionsDialog, generateFollowupTasks(), tlačítko v checklistu hypotéky, is_followup_condition flag
+- [x] **T-89** (F) Přílohy u TASK — upload zóna (mock), seznam, remove
+- [x] **T-90** (G) Delegace celofiremní (osobní číslo), notifikace vždy, manažer edituje podřízené
+- [x] **T-91** (H) MobileKanban — 1 stav, přepínač, tečky, desktop/mobil breakpoint 768px
+- [x] **T-92** Build OK — 60 modulů, 0 chyb, 442 kB JS
 
 ---
 
 ## Stav
 
-Poslední dokončený úkol: T-81
-Aktuální úkol: T-82 (manuální testování)
+Poslední dokončený úkol: T-92
+Aktuální úkol: —

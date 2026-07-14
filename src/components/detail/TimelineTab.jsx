@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { RECORD_TYPES, ADVISORS, MANAGER } from '../../data/constants';
 import NovyZaznamDialog from '../dialogs/NovyZaznamDialog';
+import ChecklistCompleteBadge from '../shared/ChecklistCompleteBadge';
 
 const ALL_PEOPLE = [MANAGER, ...ADVISORS];
 
@@ -100,6 +101,8 @@ function ClientCreatedItem({ record }) {
 }
 
 function RecordItem({ record, onComplete, onToast, onSelect }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   if (record.type === 'OWNER_CHANGED') return <OwnerChangedItem record={record} />;
   if (record.type === 'CLIENT_CREATED') return <ClientCreatedItem record={record} />;
 
@@ -138,20 +141,45 @@ function RecordItem({ record, onComplete, onToast, onSelect }) {
             {record.title}
           </span>
 
-          {/* Date + overflow menu */}
+          {/* Date + 3-dot menu */}
           <div className="d-flex align-items-center gap-1 flex-shrink-0 ms-2">
             <span className="text-muted" style={{ fontSize: 11, whiteSpace: 'nowrap' }}>
               {formatDate(dateLabel)}{timeLabel ? ` ${timeLabel}` : ''}
             </span>
             {!isSystem && (
-              <div className="dropdown">
-                <button className="btn btn-sm btn-link text-muted p-0 lh-1" data-bs-toggle="dropdown" style={{ fontSize: 14 }} onClick={e => e.stopPropagation()}>
+              <div style={{ position: 'relative' }}>
+                <button
+                  className="btn btn-sm btn-link text-muted p-0 lh-1"
+                  style={{ fontSize: 14 }}
+                  onClick={e => { e.stopPropagation(); setMenuOpen(o => !o); }}
+                >
                   <i className="bi bi-three-dots-vertical" />
                 </button>
-                <ul className="dropdown-menu dropdown-menu-end shadow-sm" style={{ fontSize: 13 }}>
-                  <li><button className="dropdown-item" onClick={() => onToast('Funkce připravena')}>Upravit</button></li>
-                  <li><button className="dropdown-item text-danger" onClick={() => onToast('Funkce připravena')}>Smazat</button></li>
-                </ul>
+                {menuOpen && (
+                  <>
+                    <div
+                      style={{ position: 'fixed', inset: 0, zIndex: 999 }}
+                      onClick={() => setMenuOpen(false)}
+                    />
+                    <ul
+                      className="dropdown-menu show shadow-sm"
+                      style={{ position: 'absolute', right: 0, top: '100%', zIndex: 1000, fontSize: 13, minWidth: 150 }}
+                    >
+                      {onSelect && (
+                        <li>
+                          <button className="dropdown-item" onClick={() => { setMenuOpen(false); onSelect(record); }}>
+                            <i className="bi bi-pencil me-2" />Otevřít detail
+                          </button>
+                        </li>
+                      )}
+                      <li>
+                        <button className="dropdown-item text-danger" onClick={() => { setMenuOpen(false); onToast('Smazání záznamu — připravuje se'); }}>
+                          <i className="bi bi-trash me-2" />Smazat
+                        </button>
+                      </li>
+                    </ul>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -183,6 +211,13 @@ function RecordItem({ record, onComplete, onToast, onSelect }) {
             <span className="text-muted" style={{ fontSize: 11 }}>Řešitel:</span>
             <PersonAvatar userId={record.assignee_id} size={16} />
             <span className="text-muted" style={{ fontSize: 11 }}>{assigneePerson.name}</span>
+          </div>
+        )}
+
+        {/* Checklist splněn badge — STATE_CHANGE */}
+        {record.type === 'STATE_CHANGE' && record.checklist_was_complete && (
+          <div className="mt-1">
+            <ChecklistCompleteBadge done={1} total={1} />
           </div>
         )}
 
@@ -233,10 +268,10 @@ export default function TimelineTab({ activity, onUpdate, onAddRecord, onShowToa
 
   return (
     <div>
-      <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <div className="d-flex align-items-center justify-content-between mb-3 gap-2">
         {/* Filter */}
-        <div className="btn-group btn-group-sm" role="group">
-          {[['ALL', 'Vše'], ['RECORDS', 'Záznamy'], ['SYSTEM', 'Změny stavů']].map(([val, lbl]) => (
+        <div className="btn-group btn-group-sm flex-shrink-0" role="group">
+          {[['ALL', 'Vše'], ['RECORDS', 'Záznamy'], ['SYSTEM', 'Změny']].map(([val, lbl]) => (
             <button
               key={val}
               type="button"
@@ -248,7 +283,7 @@ export default function TimelineTab({ activity, onUpdate, onAddRecord, onShowToa
           ))}
         </div>
 
-        <button className="btn btn-sm btn-primary" onClick={() => setShowDialog(true)}>
+        <button className="btn btn-sm btn-primary flex-shrink-0" onClick={() => setShowDialog(true)}>
           <i className="bi bi-plus-lg me-1" />Nový záznam
         </button>
       </div>
