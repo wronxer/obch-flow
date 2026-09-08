@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import Avatar from '../shared/Avatar';
+import { findClientCardForAdvisor } from '../../utils/clientMatch';
 
 const ALL_COMPANY_USERS = [
   { id: 'adv-001', name: 'Petra Svobodová', personal_number: '10234', color: '#0d6efd', initials: 'PS' },
@@ -11,33 +12,87 @@ const ALL_COMPANY_USERS = [
   { id: 'adv-006', name: 'Pavel Dvořák',   personal_number: '11367', color: '#7c3aed', initials: 'PD' },
 ];
 
-export default function TransferDialog({ show, onHide, activity, currentUser, onTransfer }) {
+const MODE_TEXT = {
+  owner: {
+    title: 'Předat aktivitu',
+    currentLabel: 'Současný vlastník',
+    targetLabel: 'Předat na',
+    submitLabel: 'Předat aktivitu',
+    notePlaceholder: "Např. 'Jedu na dovolenou, převezmi prosím'",
+  },
+  assignee: {
+    title: 'Přiřadit řešitele',
+    currentLabel: 'Současný řešitel',
+    targetLabel: 'Přiřadit na',
+    submitLabel: 'Přiřadit řešitele',
+    notePlaceholder: "Např. 'Zaskoč prosím za mě, jsem na dovolené'",
+  },
+};
+
+export default function TransferDialog({ show, onHide, activity, currentUser, onTransfer, onAssign, clients = [], onCopyClientCard, mode = 'owner' }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [note, setNote] = useState('');
+  const [copyCard, setCopyCard] = useState(true);
+
+  const t = MODE_TEXT[mode];
+  const currentPersonId = mode === 'owner' ? activity.owner_id : activity.assignee_id;
+  const currentPersonName = mode === 'owner' ? activity.owner_name : activity.assignee_name;
+  const currentPersonInitials = mode === 'owner' ? activity.owner_initials : activity.assignee_initials;
+  const currentPersonColor = mode === 'owner' ? activity.owner_color : activity.assignee_color;
 
   const filteredUsers = useMemo(() =>
     ALL_COMPANY_USERS
-      .filter(u => u.id !== currentUser.id && u.id !== activity.owner_id)
+      .filter(u => u.id !== currentUser.id && u.id !== currentPersonId)
       .filter(u =>
         u.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         u.personal_number.includes(searchQuery)
       ),
-    [searchQuery, activity.owner_id, currentUser.id]
+    [searchQuery, currentPersonId, currentUser.id]
   );
 
   const selected = ALL_COMPANY_USERS.find(u => u.id === selectedUserId);
 
+  const clientCard = activity.client_card_id ? clients.find(c => c.id === activity.client_card_id) : null;
+  const existingCardForTarget = (clientCard && selectedUserId)
+    ? findClientCardForAdvisor(clients, clientCard, selectedUserId)
+    : null;
+  const needsCopy = !!(clientCard && selectedUserId && !existingCardForTarget);
+
   function handleSubmit() {
     if (!selectedUserId) return;
-    onTransfer({
+
+    let newClientCardId = null;
+    if (needsCopy && copyCard && onCopyClientCard) {
+      const copied = onCopyClientCard(clientCard.id, selectedUserId);
+      newClientCardId = copied?.id || null;
+    } else if (existingCardForTarget) {
+      newClientCardId = existingCardForTarget.id;
+    }
+
+    const payload = {
       activityId: activity.id,
-      newOwnerId: selectedUserId,
-      newOwnerName: selected.name,
-      newOwnerInitials: selected.initials,
-      newOwnerColor: selected.color,
       note: note.trim(),
-    });
+      newClientCardId,
+    };
+
+    if (mode === 'owner') {
+      onTransfer({
+        ...payload,
+        newOwnerId: selectedUserId,
+        newOwnerName: selected.name,
+        newOwnerInitials: selected.initials,
+        newOwnerColor: selected.color,
+      });
+    } else {
+      onAssign({
+        ...payload,
+        newAssigneeId: selectedUserId,
+        newAssigneeName: selected.name,
+        newAssigneeInitials: selected.initials,
+        newAssigneeColor: selected.color,
+      });
+    }
     onHide();
   }
 
@@ -50,7 +105,7 @@ export default function TransferDialog({ show, onHide, activity, currentUser, on
 
           <div className="modal-header border-0 pb-2">
             <div>
-              <h5 className="modal-title fw-semibold mb-1">Předat aktivitu</h5>
+              <h5 className="modal-title fw-semibold mb-1">{t.title}</h5>
               <div className="text-muted small">{activity.title}</div>
             </div>
             <button className="btn-close" onClick={onHide} />
@@ -60,22 +115,22 @@ export default function TransferDialog({ show, onHide, activity, currentUser, on
             <div className="mb-3 pb-3 border-bottom">
               <div className="text-muted text-uppercase fw-semibold mb-2"
                 style={{ fontSize: '0.68rem', letterSpacing: '0.05em' }}>
-                Současný vlastník
+                {t.currentLabel}
               </div>
               <div className="d-flex align-items-center gap-2">
                 <Avatar advisor={{
-                  name: activity.owner_name,
-                  initials: activity.owner_initials,
-                  color: activity.owner_color,
+                  name: currentPersonName,
+                  initials: currentPersonInitials,
+                  color: currentPersonColor,
                 }} size="sm" />
-                <span className="fw-semibold small">{activity.owner_name}</span>
+                <span className="fw-semibold small">{currentPersonName}</span>
               </div>
             </div>
 
             <div className="mb-3">
               <label className="text-muted text-uppercase fw-semibold d-block mb-2"
                 style={{ fontSize: '0.68rem', letterSpacing: '0.05em' }}>
-                Předat na
+                {t.targetLabel}
               </label>
               <div className="input-group input-group-sm mb-2">
                 <span className="input-group-text bg-light border-end-0">
@@ -119,15 +174,48 @@ export default function TransferDialog({ show, onHide, activity, currentUser, on
               </div>
             </div>
 
+            {needsCopy && (
+              <div className="alert alert-warning py-2 px-3 small mb-3">
+                <div className="d-flex align-items-start gap-2">
+                  <i className="bi bi-exclamation-triangle mt-1" />
+                  <div className="flex-grow-1">
+                    <div className="mb-1">
+                      <strong>{selected?.name}</strong> zatím nemá kartu klienta{activity.client_name ? ` „${activity.client_name}“` : ''}.
+                      Klienty zatím neumíme mezi poradci sdílet — lze ale zkopírovat klientskou kartu.
+                    </div>
+                    <div className="form-check">
+                      <input
+                        type="checkbox"
+                        className="form-check-input"
+                        id="copyCardCheck"
+                        checked={copyCard}
+                        onChange={e => setCopyCard(e.target.checked)}
+                      />
+                      <label className="form-check-label" htmlFor="copyCardCheck">
+                        Zkopírovat klientskou kartu k novému {mode === 'owner' ? 'vlastníkovi' : 'řešiteli'}
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {existingCardForTarget && (
+              <div className="alert alert-success py-2 px-3 small mb-3">
+                <i className="bi bi-check-circle me-1" />
+                <strong>{selected?.name}</strong> už kartu tohoto klienta má — aktivita se na ni napojí.
+              </div>
+            )}
+
             <div className="mb-3">
               <label className="text-muted text-uppercase fw-semibold d-block mb-2"
                 style={{ fontSize: '0.68rem', letterSpacing: '0.05em' }}>
-                Poznámka pro nového vlastníka (volitelné)
+                Poznámka pro nového {mode === 'owner' ? 'vlastníka' : 'řešitele'} (volitelné)
               </label>
               <textarea
                 className="form-control form-control-sm"
                 rows={2}
-                placeholder="Např. 'Jedu na dovolenou, převezmi prosím'"
+                placeholder={t.notePlaceholder}
                 value={note}
                 onChange={e => setNote(e.target.value)}
                 style={{ resize: 'none', fontSize: '0.875rem' }}
@@ -136,7 +224,7 @@ export default function TransferDialog({ show, onHide, activity, currentUser, on
 
             <div className="alert alert-info py-2 px-3 small mb-0">
               <i className="bi bi-bell me-1" />
-              Nový vlastník bude upozorněn notifikací.
+              Nový {mode === 'owner' ? 'vlastník' : 'řešitel'} bude upozorněn notifikací.
             </div>
           </div>
 
@@ -149,7 +237,7 @@ export default function TransferDialog({ show, onHide, activity, currentUser, on
               onClick={handleSubmit}
               disabled={!selectedUserId}
             >
-              Předat aktivitu
+              {t.submitLabel}
             </button>
           </div>
 

@@ -39,6 +39,7 @@ function InlineEditPanel({ activity, onSave, onCancel }) {
     note: activity.note || '',
     value_czk: activity.value_czk ?? '',
     value_points: activity.value_points ?? '',
+    deadline_date: activity.deadline_date || '',
   });
 
   function handleSave() {
@@ -49,6 +50,7 @@ function InlineEditPanel({ activity, onSave, onCancel }) {
       note: draft.note || null,
       value_czk: draft.value_czk !== '' ? Number(draft.value_czk) : null,
       value_points: draft.value_points !== '' ? Number(draft.value_points) : null,
+      deadline_date: draft.deadline_date || null,
     });
   }
 
@@ -105,6 +107,16 @@ function InlineEditPanel({ activity, onSave, onCancel }) {
           />
         </div>
         <div className="col-6">
+          <label className="form-label small fw-semibold mb-1">Termín aktivity</label>
+          <input
+            type="date"
+            className="form-control form-control-sm"
+            value={draft.deadline_date}
+            onChange={e => setDraft(d => ({ ...d, deadline_date: e.target.value }))}
+          />
+        </div>
+        <div className="col-6" />
+        <div className="col-6">
           <label className="form-label small fw-semibold mb-1">Hodnota OA</label>
           <div className="input-group input-group-sm">
             <input
@@ -149,7 +161,7 @@ function InlineEditPanel({ activity, onSave, onCancel }) {
   );
 }
 
-function ActivitySidebar({ activity, onUpdate, disabled, onTransferClick, currentUser }) {
+function ActivitySidebar({ activity, onUpdate, disabled, onTransferClick, onAssignClick, currentUser }) {
   const today = new Date().toISOString().slice(0, 10);
   const records = activity.records || [];
   const futureRecords = records
@@ -217,6 +229,39 @@ function ActivitySidebar({ activity, onUpdate, disabled, onTransferClick, curren
         </div>
       )}
 
+      {activity.assignee_name && (
+        <div>
+          <div className="text-muted small text-uppercase fw-semibold mb-1" style={{ fontSize: 10, letterSpacing: '0.06em' }}>Řešitel</div>
+          <div className="d-flex align-items-center gap-2">
+            <Avatar advisor={{
+              name: activity.assignee_name,
+              initials: activity.assignee_initials,
+              color: activity.assignee_color,
+            }} size="sm" />
+            <span className="small flex-grow-1">{activity.assignee_name}</span>
+            {onAssignClick && !disabled && (
+              <button
+                className="btn btn-sm btn-link text-muted p-0"
+                style={{ fontSize: '0.78rem' }}
+                onClick={onAssignClick}
+              >
+                Přiřadit
+              </button>
+            )}
+          </div>
+          {activity.assignee_id === activity.owner_id ? (
+            <div className="text-muted mt-1" style={{ fontSize: '0.72rem' }}>
+              Shodný s vlastníkem
+            </div>
+          ) : (
+            <div className="text-primary mt-1" style={{ fontSize: '0.72rem' }}>
+              <i className="bi bi-info-circle me-1" />
+              Liší se od vlastníka
+            </div>
+          )}
+        </div>
+      )}
+
 
       <div>
         <div className="text-muted small text-uppercase fw-semibold mb-1" style={{ fontSize: 10, letterSpacing: '0.06em' }}>Zdroj leadu</div>
@@ -225,6 +270,18 @@ function ActivitySidebar({ activity, onUpdate, disabled, onTransferClick, curren
           <span className="small">{activity.source || '—'}</span>
         </div>
       </div>
+
+      {activity.deadline_date && (
+        <div>
+          <div className="text-muted small text-uppercase fw-semibold mb-1" style={{ fontSize: 10, letterSpacing: '0.06em' }}>Termín aktivity</div>
+          <div className="d-flex align-items-center gap-2">
+            <i className={`bi bi-calendar-event ${activity.deadline_date < today ? 'text-danger' : 'text-muted'}`} style={{ fontSize: 13 }} />
+            <span className={`small ${activity.deadline_date < today ? 'text-danger fw-semibold' : ''}`}>
+              {formatDate(activity.deadline_date)}{activity.deadline_date < today ? ' (po termínu)' : ''}
+            </span>
+          </div>
+        </div>
+      )}
 
       {nextRecord && nextRecordMeta && (
         <div>
@@ -342,6 +399,9 @@ export default function ActivityDetailPage({
   onEditComment,
   onDeleteComment,
   onTransfer,
+  onAssign,
+  clients,
+  onCopyClientCard,
   onDelete,
   onRestore,
   currentUser,
@@ -353,6 +413,7 @@ export default function ActivityDetailPage({
   const [showProdukt, setShowProdukt] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showTransfer, setShowTransfer] = useState(false);
+  const [showAssign, setShowAssign] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState(initialRecord ?? null);
   const [editingRecord, setEditingRecord] = useState(null);
@@ -500,6 +561,14 @@ export default function ActivityDetailPage({
                   <i className="bi bi-person-arrow-up text-muted" />Předat aktivitu
                 </button>
                 <button
+                  className="btn btn-link text-start text-dark text-decoration-none px-3 py-2 d-flex align-items-center gap-2"
+                  style={{ fontSize: 13, whiteSpace: 'nowrap' }}
+                  onClick={() => { setShowMenu(false); setShowAssign(true); }}
+                  disabled={!onAssign}
+                >
+                  <i className="bi bi-person-check text-muted" />Přiřadit řešitele
+                </button>
+                <button
                   className="btn btn-link text-start text-danger text-decoration-none px-3 py-2 d-flex align-items-center gap-2"
                   style={{ fontSize: 13, whiteSpace: 'nowrap' }}
                   onClick={() => { setShowMenu(false); onArchivovat(); }}
@@ -622,6 +691,7 @@ export default function ActivityDetailPage({
             onUpdate={onUpdate}
             disabled={disabled}
             onTransferClick={canTransfer ? () => setShowTransfer(true) : null}
+            onAssignClick={onAssign ? () => setShowAssign(true) : null}
             currentUser={currentUser}
           />
 
@@ -698,9 +768,28 @@ export default function ActivityDetailPage({
           onHide={() => setShowTransfer(false)}
           activity={activity}
           currentUser={currentUser}
+          clients={clients}
+          onCopyClientCard={onCopyClientCard}
+          mode="owner"
           onTransfer={(data) => {
             onTransfer(data, currentUser);
             if (onShowToast) onShowToast('Aktivita předána ✓', 'success');
+          }}
+        />
+      )}
+
+      {showAssign && onAssign && (
+        <TransferDialog
+          show={showAssign}
+          onHide={() => setShowAssign(false)}
+          activity={activity}
+          currentUser={currentUser}
+          clients={clients}
+          onCopyClientCard={onCopyClientCard}
+          mode="assignee"
+          onAssign={(data) => {
+            onAssign(data, currentUser);
+            if (onShowToast) onShowToast('Řešitel přiřazen ✓', 'success');
           }}
         />
       )}

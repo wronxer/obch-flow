@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { PRODUCT_TYPES, LEAD_SOURCES, ADVISORS, MOCK_SUBCATEGORIES } from '../../data/constants';
+import { SORT_FIELDS } from '../../utils/format';
 
 export default function TopBar({
   currentRole,
@@ -105,6 +106,45 @@ export default function TopBar({
               <option key={a.id} value={a.id}>{a.name}</option>
             ))}
           </select>
+        )}
+      </div>
+
+      {/* Fulltext search */}
+      <div className="input-group input-group-sm" style={{ width: 'auto', minWidth: 200 }}>
+        <span className="input-group-text bg-light border-end-0">
+          <i className="bi bi-search text-muted" />
+        </span>
+        <input
+          type="search"
+          className="form-control border-start-0"
+          placeholder="Hledat aktivitu nebo klienta..."
+          value={filters.search || ''}
+          onChange={e => onFiltersChange({ ...filters, search: e.target.value })}
+        />
+      </div>
+
+      {/* Sort */}
+      <div className="d-flex align-items-center gap-1">
+        <select
+          className="form-select form-select-sm"
+          style={{ width: 'auto', minWidth: 150 }}
+          value={filters.sortField || ''}
+          onChange={e => onFiltersChange({ ...filters, sortField: e.target.value })}
+        >
+          <option value="">Bez řazení</option>
+          {SORT_FIELDS.map(f => (
+            <option key={f.code} value={f.code}>{f.label}</option>
+          ))}
+        </select>
+        {filters.sortField && (
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-secondary"
+            title={filters.sortDir === 'desc' ? 'Sestupně' : 'Vzestupně'}
+            onClick={() => onFiltersChange({ ...filters, sortDir: filters.sortDir === 'desc' ? 'asc' : 'desc' })}
+          >
+            <i className={`bi ${filters.sortDir === 'desc' ? 'bi-sort-down' : 'bi-sort-up'}`} />
+          </button>
         )}
       </div>
 

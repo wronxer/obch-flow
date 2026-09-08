@@ -61,6 +61,7 @@ export default function NovaAktivitaDialog({ defaultState, onSave, onClose, curr
     system_state: defaultState || 'KE_ZPRACOVANI',
     product_type: '',
     note: '',
+    deadline_date: '',
   });
   const [clientCardId, setClientCardId] = useState(null);
   const [isNewClient, setIsNewClient] = useState(false);
@@ -86,6 +87,7 @@ export default function NovaAktivitaDialog({ defaultState, onSave, onClose, curr
     onSave({
       ...form,
       product_type: form.product_type || null,
+      deadline_date: form.deadline_date || null,
       client_name: form.client_name || null,
       client_card_id: clientCardId,
       is_new: isNewClient,
@@ -205,6 +207,17 @@ export default function NovaAktivitaDialog({ defaultState, onSave, onClose, curr
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div className="mb-3">
+                <label className="form-label small fw-semibold">Termín aktivity <span className="text-muted fw-normal">(volitelné)</span></label>
+                <input
+                  type="date"
+                  className="form-control form-control-sm"
+                  style={{ maxWidth: 200 }}
+                  value={form.deadline_date}
+                  onChange={e => setForm(f => ({ ...f, deadline_date: e.target.value }))}
+                />
               </div>
 
               {form.product_type === 'OSTATNI' && (

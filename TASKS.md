@@ -170,7 +170,18 @@
 
 ---
 
+---
+
+## FÁZE 11: Vyhledávání/řazení + Vlastník vs. Řešitel + termín (PATCH_OWNER_RESOLVER_DEADLINE.md)
+
+- [x] **T-93** Fulltext vyhledávání aktivit/klientů + řazení (datum, hodnota, termín) v TopBar
+- [x] **T-94** Rozdělení Vlastník / Řešitel — assignee_id na aktivitě, ActivitySidebar zobrazuje obě role, overflow menu "Přiřadit řešitele"
+- [x] **T-95** Manažerský pohled — dvojitý avatar (vlastník + řešitel) na kartičce, pokud se liší
+- [x] **T-96** Kontrola duplicitní klientské karty (RČ/e-mail/telefon) při předání/přiřazení + nabídka kopírování karty novému vlastníkovi/řešiteli (clientMatch.js, copyClientCard)
+- [x] **T-97** Termín (deadline_date) přímo na aktivitě — založení, editace, karta, řazení
+- [x] **T-98** Build OK
+
 ## Stav
 
-Poslední dokončený úkol: T-92
+Poslední dokončený úkol: T-98
 Aktuální úkol: —

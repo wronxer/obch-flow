@@ -48,8 +48,16 @@ export default function ObchodniKarta({ activity, showAvatar, accentColor, isDra
     setShowPreview(false);
   }
 
-  const advisor = ADVISORS.find(a => a.id === activity.advisor_id);
+  const owner = ADVISORS.find(a => a.id === activity.advisor_id) || (activity.owner_name ? {
+    name: activity.owner_name, initials: activity.owner_initials, color: activity.owner_color,
+  } : null);
+  const hasDifferentAssignee = activity.assignee_id && activity.assignee_id !== activity.owner_id;
+  const assignee = hasDifferentAssignee ? {
+    name: activity.assignee_name, initials: activity.assignee_initials, color: activity.assignee_color,
+  } : null;
   const srcIcon = SOURCE_ICONS[activity.source] || 'bi-question-circle';
+  const today = new Date().toISOString().slice(0, 10);
+  const deadlineOverdue = activity.deadline_date && activity.deadline_date < today;
   const { done, total } = activity.checklist_progress;
   const isRealizaci = activity.system_state === 'V_REALIZACI';
   const ptColor = activity.product_type === 'OSTATNI' && activity.product_subcategory_color
@@ -59,7 +67,6 @@ export default function ObchodniKarta({ activity, showAvatar, accentColor, isDra
     ? activity.product_subcategory_label
     : (activity.product_type ? PRODUCT_TYPES.find(p => p.code === activity.product_type)?.label : null);
 
-  const today = new Date().toISOString().slice(0, 10);
   const records = activity.records || [];
   const futureRecords = records.filter(r => !r.is_system && (r.date || r.deadline_date) >= today);
   futureRecords.sort((a, b) => (a.date || a.deadline_date || '').localeCompare(b.date || b.deadline_date || ''));
@@ -162,6 +169,15 @@ export default function ObchodniKarta({ activity, showAvatar, accentColor, isDra
           </div>
         )}
 
+        {/* Termín aktivity */}
+        {activity.deadline_date && (
+          <div className="d-flex align-items-center gap-1 mb-1" style={{ fontSize: 11, color: deadlineOverdue ? '#dc3545' : '#868e96' }}>
+            <i className="bi bi-calendar-event" />
+            <span>Termín: {activity.deadline_date.split('-').reverse().join('.')}</span>
+            {deadlineOverdue && <span className="fw-semibold">(po termínu)</span>}
+          </div>
+        )}
+
         {/* Spodní meta řádek */}
         <div className="d-flex align-items-center gap-2 mt-2" style={{ borderTop: '1px solid #f1f3f5', paddingTop: 8 }}>
           <i className={`bi ${srcIcon}`} style={{ fontSize: 12, color: '#868e96' }} title={activity.source} />
@@ -191,7 +207,21 @@ export default function ObchodniKarta({ activity, showAvatar, accentColor, isDra
             </span>
           )}
           <div className="flex-grow-1" />
-          {showAvatar && advisor && <Avatar advisor={advisor} size="sm" />}
+          {showAvatar && owner && (
+            <div className="d-flex align-items-center" style={{ gap: assignee ? 2 : 0 }}>
+              <div title={`Vlastník: ${owner.name}`}>
+                <Avatar advisor={owner} size="sm" />
+              </div>
+              {assignee && (
+                <div
+                  title={`Řešitel: ${assignee.name}`}
+                  style={{ marginLeft: -6, border: '1.5px solid #fff', borderRadius: '50%' }}
+                >
+                  <Avatar advisor={assignee} size="sm" />
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

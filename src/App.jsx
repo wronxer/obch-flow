@@ -16,6 +16,7 @@ import ClientCardMock from './pages/ClientCardMock';
 import { useKanban } from './hooks/useKanban';
 import { useColumnOverrides } from './hooks/useColumnOverrides';
 import { ADVISORS, MANAGER } from './data/constants';
+import { normalizeText, sortActivities } from './utils/format';
 
 export default function App() {
   if (window.location.pathname.startsWith('/klient/')) {
@@ -26,7 +27,7 @@ export default function App() {
   const [teamView, setTeamView] = useState(false);
   const [selectedActivity, setSelectedActivity] = useState(null);
   const [toasts, setToasts] = useState([]);
-  const [filters, setFilters] = useState({ productTypes: [], source: '', advisors: [] });
+  const [filters, setFilters] = useState({ productTypes: [], source: '', advisors: [], search: '', sortField: '', sortDir: 'asc' });
   const [showNewActivity, setShowNewActivity] = useState(false);
   const [newActivityDefaultState, setNewActivityDefaultState] = useState(null);
   const [showSjednat, setShowSjednat] = useState(false);
@@ -39,7 +40,7 @@ export default function App() {
 
   const { userOverrides, setPreviewOverrides, getEffectiveColor, getEffectiveLabel, isColumnHidden, saveOverrides, resetAllOverrides } = useColumnOverrides();
 
-  const { activities, moveActivity, addActivity, updateActivity, archiveActivity, sjednat, restoreActivity, deleteActivity, generateFollowupTasks, addRecord, toggleChecklistItem, excludeChecklistItem, addCustomChecklistItem, duplicateActivity, addComment, editComment, deleteComment, transferActivity } = useKanban();
+  const { activities, clients, moveActivity, addActivity, updateActivity, archiveActivity, sjednat, restoreActivity, deleteActivity, generateFollowupTasks, addRecord, toggleChecklistItem, excludeChecklistItem, addCustomChecklistItem, duplicateActivity, addComment, editComment, deleteComment, transferActivity, assignSolver, copyClientCard } = useKanban();
 
   const currentUser = currentRole === 'manager' ? MANAGER : ADVISORS[0];
 
@@ -146,17 +147,24 @@ export default function App() {
   const activeActivities = activities.filter(a => !a.archive_status);
   const archivedActivities = activities.filter(a => a.archive_status);
 
-  const filteredActivities = activeActivities.filter(a => {
-    if (filters.productTypes?.length && !filters.productTypes.includes(a.product_type)) return false;
-    if (filters.subcategoryId && a.product_subcategory_id !== filters.subcategoryId) return false;
-    if (filters.source && a.source !== filters.source) return false;
-    if (currentRole === 'manager' && teamView && filters.advisors?.length && !filters.advisors.includes(a.advisor_id)) return false;
-    if (currentRole === 'advisor' && !teamView) {
-      // show only advisor-001 activities in advisor view for demo
-      if (a.advisor_id !== 'adv-001') return false;
-    }
-    return true;
-  });
+  const searchQuery = normalizeText(filters.search?.trim());
+
+  const filteredActivities = sortActivities(
+    activeActivities.filter(a => {
+      if (filters.productTypes?.length && !filters.productTypes.includes(a.product_type)) return false;
+      if (filters.subcategoryId && a.product_subcategory_id !== filters.subcategoryId) return false;
+      if (filters.source && a.source !== filters.source) return false;
+      if (currentRole === 'manager' && teamView && filters.advisors?.length && !filters.advisors.includes(a.advisor_id)) return false;
+      if (currentRole === 'advisor' && !teamView) {
+        // show only advisor-001 activities in advisor view for demo
+        if (a.advisor_id !== 'adv-001') return false;
+      }
+      if (searchQuery && !normalizeText(a.title).includes(searchQuery) && !normalizeText(a.client_name).includes(searchQuery)) return false;
+      return true;
+    }),
+    filters.sortField,
+    filters.sortDir
+  );
 
   const selectedActivityLive = selectedActivity
     ? activities.find(a => a.id === selectedActivity.id) || selectedActivity
@@ -223,6 +231,9 @@ export default function App() {
               onEditComment={editComment}
               onDeleteComment={deleteComment}
               onTransfer={transferActivity}
+              onAssign={assignSolver}
+              clients={clients}
+              onCopyClientCard={copyClientCard}
               onDelete={(id) => { deleteActivity(id); setSelectedActivity(null); }}
               onRestore={(id) => { handleRestore(id); }}
               currentUser={currentUser}

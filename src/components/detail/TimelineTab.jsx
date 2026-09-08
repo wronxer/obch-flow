@@ -86,6 +86,37 @@ function OwnerChangedItem({ record }) {
   );
 }
 
+function AssigneeChangedItem({ record }) {
+  const changedBy = record.created_by ? ALL_PEOPLE.find(p => p.id === record.created_by) : null;
+  return (
+    <div className="d-flex gap-2 mb-3 p-2 rounded opacity-75">
+      <i className="bi bi-person-check text-muted mt-1 flex-shrink-0" style={{ fontSize: 15 }} />
+      <div className="flex-grow-1 min-w-0">
+        <div className="d-flex justify-content-between align-items-start gap-1">
+          <div className="small">
+            <strong>{record.from_assignee_name}</strong>
+            {' → '}
+            <strong>{record.to_assignee_name}</strong>
+          </div>
+          <span className="text-muted flex-shrink-0 ms-2" style={{ fontSize: 11, whiteSpace: 'nowrap' }}>
+            {formatDateTime(record.created_at)}
+          </span>
+        </div>
+        {changedBy && (
+          <div className="text-muted mt-1" style={{ fontSize: '0.72rem' }}>
+            Přiřadil/a: {changedBy.name}
+          </div>
+        )}
+        {record.note && (
+          <div className="text-muted mt-1 fst-italic" style={{ fontSize: '0.8rem' }}>
+            "{record.note}"
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ClientCreatedItem({ record }) {
   return (
     <div className="d-flex gap-2 mb-3 p-2 rounded opacity-75">
@@ -104,6 +135,7 @@ function RecordItem({ record, onComplete, onToast, onSelect }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   if (record.type === 'OWNER_CHANGED') return <OwnerChangedItem record={record} />;
+  if (record.type === 'ASSIGNEE_CHANGED') return <AssigneeChangedItem record={record} />;
   if (record.type === 'CLIENT_CREATED') return <ClientCreatedItem record={record} />;
 
   const meta = getRecordTypeMeta(record.type);

@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { mockActivities, makeChecklist, makeChecklistFromSource } from '../data/mockData';
+import { mockActivities, makeChecklist, makeChecklistFromSource, MOCK_CLIENTS } from '../data/mockData';
 import { MOCK_SUBCATEGORIES, ADVISORS, MANAGER } from '../data/constants';
 
 const ALL_PEOPLE = [MANAGER, ...ADVISORS];
@@ -21,6 +21,7 @@ function getChecklistProgress(activity) {
 
 export function useKanban() {
   const [activities, setActivities] = useState(mockActivities);
+  const [clients, setClients] = useState(MOCK_CLIENTS);
 
   const activitiesWithProgress = useMemo(() =>
     activities.map(a => {
@@ -28,15 +29,23 @@ export function useKanban() {
         ? ALL_PEOPLE.find(p => p.id === a.owner_id) || null
         : ALL_PEOPLE.find(p => p.id === a.advisor_id) || null;
       const creatorPerson = ALL_PEOPLE.find(p => p.id === (a.created_by_id || a.advisor_id)) || null;
+      const ownerId = a.owner_id || a.advisor_id || null;
+      const assigneePerson = a.assignee_id
+        ? ALL_PEOPLE.find(p => p.id === a.assignee_id) || null
+        : null;
       return {
         ...a,
         checklist_progress: getChecklistProgress(a),
-        owner_id: a.owner_id || a.advisor_id || null,
+        owner_id: ownerId,
         owner_name: a.owner_name || ownerPerson?.name || null,
         owner_initials: a.owner_initials || ownerPerson?.initials || null,
         owner_color: a.owner_color || ownerPerson?.color || null,
         created_by_id: a.created_by_id || a.advisor_id || null,
         created_by_name: a.created_by_name || creatorPerson?.name || null,
+        assignee_id: a.assignee_id || ownerId,
+        assignee_name: a.assignee_name || assigneePerson?.name || a.owner_name || ownerPerson?.name || null,
+        assignee_initials: a.assignee_initials || assigneePerson?.initials || a.owner_initials || ownerPerson?.initials || null,
+        assignee_color: a.assignee_color || assigneePerson?.color || a.owner_color || ownerPerson?.color || null,
       };
     })
   , [activities]);
@@ -113,6 +122,11 @@ export function useKanban() {
       created_at: now,
       updated_at: now,
       note: data.note || '',
+      deadline_date: data.deadline_date || null,
+      assignee_id: owner?.id || null,
+      assignee_name: owner?.name || null,
+      assignee_initials: owner?.initials || null,
+      assignee_color: owner?.color || null,
       product_attributes: {},
       checklist_source: data.checklist_source || 'BT_GLOBAL',
       checklist: data.checklist_source
@@ -280,7 +294,7 @@ export function useKanban() {
     ));
   }
 
-  function transferActivity({ activityId, newOwnerId, newOwnerName, newOwnerInitials, newOwnerColor, note }, currentUser) {
+  function transferActivity({ activityId, newOwnerId, newOwnerName, newOwnerInitials, newOwnerColor, note, newClientCardId }, currentUser) {
     setActivities(prev => prev.map(a => {
       if (a.id !== activityId) return a;
       const transferRecord = {
@@ -303,10 +317,52 @@ export function useKanban() {
         owner_name: newOwnerName,
         owner_initials: newOwnerInitials,
         owner_color: newOwnerColor,
+        client_card_id: newClientCardId || a.client_card_id,
         records: [...(a.records || []), transferRecord],
         transferred_at: new Date().toISOString(),
       };
     }));
+  }
+
+  function assignSolver({ activityId, newAssigneeId, newAssigneeName, newAssigneeInitials, newAssigneeColor, note, newClientCardId }, currentUser) {
+    setActivities(prev => prev.map(a => {
+      if (a.id !== activityId) return a;
+      const assignRecord = {
+        id: 'rec-assign-' + Date.now(),
+        type: 'ASSIGNEE_CHANGED',
+        title: 'Řešitel aktivity změněn',
+        date: new Date().toISOString().slice(0, 10),
+        from_assignee_name: a.assignee_name || a.owner_name || a.advisor_name,
+        to_assignee_name: newAssigneeName,
+        note: note || null,
+        created_by: currentUser.id,
+        created_at: new Date().toISOString(),
+        is_system: true,
+      };
+      return {
+        ...a,
+        assignee_id: newAssigneeId,
+        assignee_name: newAssigneeName,
+        assignee_initials: newAssigneeInitials,
+        assignee_color: newAssigneeColor,
+        client_card_id: newClientCardId || a.client_card_id,
+        records: [...(a.records || []), assignRecord],
+      };
+    }));
+  }
+
+  function copyClientCard(sourceClientId, targetAdvisorId) {
+    const source = clients.find(c => c.id === sourceClientId);
+    if (!source) return null;
+    const copy = {
+      ...source,
+      id: 'kk-copy-' + Date.now(),
+      advisor_id: targetAdvisorId,
+      copied_from: source.id,
+      is_stub: false,
+    };
+    setClients(prev => [...prev, copy]);
+    return copy;
   }
 
   function restoreActivity(id) {
@@ -389,6 +445,7 @@ export function useKanban() {
 
   return {
     activities: activitiesWithProgress,
+    clients,
     moveActivity,
     addActivity,
     updateActivity,
@@ -406,5 +463,7 @@ export function useKanban() {
     editComment,
     deleteComment,
     transferActivity,
+    assignSolver,
+    copyClientCard,
   };
 }
